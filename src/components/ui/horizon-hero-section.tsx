@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass'
+import { GooeyText } from './gooey-text-morphing'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,30 +23,22 @@ interface ThreeState {
   locations: number[]
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+// ─── CIBER text content ───────────────────────────────────────────────────────
 
-const TOTAL_SECTIONS = 2
-
-const SECTION_TITLES: Record<number, string> = {
-  0: 'HORIZON',
-  1: 'COSMOS',
-  2: 'INFINITY',
+// Phrases per scroll section — driven by currentSection state
+const SECTION_TEXTS: Record<number, string[]> = {
+  0: ['YOUR PC.', 'YOUR RULES.', 'EXECUTE ANYTHING', 'AUTOMATE IT'],
+  1: ['OPEN SPOTIFY', 'MUTE TEAMS', 'SEND STANDUP', 'COMPRESS FILES'],
+  2: ['VOICE COMMANDS', 'SCHEDULED TASKS', 'APP CONTROL', 'IT RUNS FOR YOU.'],
 }
 
-const SECTION_SUBTITLES: Record<number, { line1: string; line2: string }> = {
-  0: {
-    line1: 'Where vision meets reality,',
-    line2: 'we shape the future of tomorrow',
-  },
-  1: {
-    line1: 'Beyond the boundaries of imagination,',
-    line2: 'lies the universe of possibilities',
-  },
-  2: {
-    line1: 'In the space between thought and creation,',
-    line2: 'we find the essence of true innovation',
-  },
+const SECTION_SUBTITLES: Record<number, string> = {
+  0: 'A Windows automation agent that executes anything you tell it to.',
+  1: 'From music to messages — CIBER handles your digital life.',
+  2: "It runs so you don't have to.",
 }
+
+// ─── Camera positions per section ────────────────────────────────────────────
 
 const CAMERA_POSITIONS = [
   { x: 0, y: 30, z: 300 },
@@ -53,23 +46,13 @@ const CAMERA_POSITIONS = [
   { x: 0, y: 50, z: -700 },
 ]
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function splitTitle(text: string) {
-  return text.split('').map((char, i) => (
-    <span key={i} className="title-char">
-      {char === ' ' ? '\u00A0' : char}
-    </span>
-  ))
-}
+const TOTAL_SECTIONS = 2
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function HorizonHero() {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  const subtitleRef = useRef<HTMLDivElement>(null)
   const scrollProgressRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -78,6 +61,19 @@ export function HorizonHero() {
   const [scrollProgress, setScrollProgress] = useState(0)
   const [currentSection, setCurrentSection] = useState(0)
   const [isReady, setIsReady] = useState(false)
+
+  // Subtitle fades out → text swaps → fades in on section change
+  const [subtitleText, setSubtitleText] = useState(SECTION_SUBTITLES[0])
+  const [subtitleVisible, setSubtitleVisible] = useState(false)
+
+  useEffect(() => {
+    setSubtitleVisible(false)
+    const swap = setTimeout(() => {
+      setSubtitleText(SECTION_SUBTITLES[currentSection])
+      setSubtitleVisible(true)
+    }, 280)
+    return () => clearTimeout(swap)
+  }, [currentSection])
 
   const threeRefs = useRef<ThreeState>({
     scene: null,
@@ -99,11 +95,9 @@ export function HorizonHero() {
     const refs = threeRefs.current
     if (!canvasRef.current) return
 
-    // Scene
     refs.scene = new THREE.Scene()
     refs.scene.fog = new THREE.FogExp2(0x000000, 0.00025)
 
-    // Camera
     refs.camera = new THREE.PerspectiveCamera(
       75,
       window.innerWidth / window.innerHeight,
@@ -112,7 +106,6 @@ export function HorizonHero() {
     )
     refs.camera.position.set(0, 20, 100)
 
-    // Renderer
     refs.renderer = new THREE.WebGLRenderer({
       canvas: canvasRef.current,
       antialias: true,
@@ -123,22 +116,19 @@ export function HorizonHero() {
     refs.renderer.toneMapping = THREE.ACESFilmicToneMapping
     refs.renderer.toneMappingExposure = 0.5
 
-    // Post-processing
     refs.composer = new EffectComposer(refs.renderer)
     refs.composer.addPass(new RenderPass(refs.scene, refs.camera))
     refs.composer.addPass(
       new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.8,
-        0.4,
-        0.85,
+        0.8, 0.4, 0.85,
       ),
     )
 
-    // ── Stars (3 layers) ──────────────────────────────────────────────────────
+    // ── Stars (3 rotating layers) ─────────────────────────────────────────────
     const starCount = 5000
     for (let layer = 0; layer < 3; layer++) {
-      const geometry = new THREE.BufferGeometry()
+      const geo = new THREE.BufferGeometry()
       const positions = new Float32Array(starCount * 3)
       const colors = new Float32Array(starCount * 3)
       const sizes = new Float32Array(starCount)
@@ -163,15 +153,12 @@ export function HorizonHero() {
         sizes[j] = Math.random() * 2 + 0.5
       }
 
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-      geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1))
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+      geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1))
 
-      const material = new THREE.ShaderMaterial({
-        uniforms: {
-          time: { value: 0 },
-          depth: { value: layer },
-        },
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { time: { value: 0 }, depth: { value: layer } },
         vertexShader: `
           attribute float size;
           attribute vec3 color;
@@ -192,10 +179,9 @@ export function HorizonHero() {
         fragmentShader: `
           varying vec3 vColor;
           void main() {
-            float dist = length(gl_PointCoord - vec2(0.5));
-            if (dist > 0.5) discard;
-            float opacity = 1.0 - smoothstep(0.0, 0.5, dist);
-            gl_FragColor = vec4(vColor, opacity);
+            float d = length(gl_PointCoord - vec2(0.5));
+            if (d > 0.5) discard;
+            gl_FragColor = vec4(vColor, 1.0 - smoothstep(0.0, 0.5, d));
           }
         `,
         transparent: true,
@@ -203,13 +189,13 @@ export function HorizonHero() {
         depthWrite: false,
       })
 
-      const points = new THREE.Points(geometry, material)
+      const points = new THREE.Points(geo, mat)
       refs.scene.add(points)
       refs.stars.push(points)
     }
 
     // ── Nebula ────────────────────────────────────────────────────────────────
-    const nebulaMaterial = new THREE.ShaderMaterial({
+    const nebulaMat = new THREE.ShaderMaterial({
       uniforms: {
         time: { value: 0 },
         color1: { value: new THREE.Color(0x0033ff) },
@@ -217,31 +203,22 @@ export function HorizonHero() {
         opacity: { value: 0.3 },
       },
       vertexShader: `
-        varying vec2 vUv;
-        varying float vElevation;
-        uniform float time;
+        varying vec2 vUv; varying float vElevation; uniform float time;
         void main() {
-          vUv = uv;
-          vec3 pos = position;
-          float elevation = sin(pos.x * 0.01 + time) * cos(pos.y * 0.01 + time) * 20.0;
-          pos.z += elevation;
-          vElevation = elevation;
+          vUv = uv; vec3 pos = position;
+          float e = sin(pos.x * 0.01 + time) * cos(pos.y * 0.01 + time) * 20.0;
+          pos.z += e; vElevation = e;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
         }
       `,
       fragmentShader: `
-        uniform vec3 color1;
-        uniform vec3 color2;
-        uniform float opacity;
-        uniform float time;
-        varying vec2 vUv;
-        varying float vElevation;
+        uniform vec3 color1; uniform vec3 color2; uniform float opacity; uniform float time;
+        varying vec2 vUv; varying float vElevation;
         void main() {
           float m = sin(vUv.x * 10.0 + time) * cos(vUv.y * 10.0 + time);
           vec3 col = mix(color1, color2, m * 0.5 + 0.5);
           float alpha = opacity * (1.0 - length(vUv - 0.5) * 2.0);
-          alpha *= 1.0 + vElevation * 0.01;
-          gl_FragColor = vec4(col, alpha);
+          gl_FragColor = vec4(col, alpha * (1.0 + vElevation * 0.01));
         }
       `,
       transparent: true,
@@ -250,57 +227,46 @@ export function HorizonHero() {
       depthWrite: false,
     })
 
-    const nebula = new THREE.Mesh(
-      new THREE.PlaneGeometry(8000, 4000, 100, 100),
-      nebulaMaterial,
-    )
+    const nebula = new THREE.Mesh(new THREE.PlaneGeometry(8000, 4000, 100, 100), nebulaMat)
     nebula.position.z = -1050
     refs.scene.add(nebula)
     refs.nebula = nebula
 
-    // ── Mountains (4 parallax layers) ─────────────────────────────────────────
-    const mountainLayers = [
+    // ── Mountains ─────────────────────────────────────────────────────────────
+    const mtnLayers = [
       { distance: -50, height: 60, color: 0x1a1a2e, opacity: 1 },
       { distance: -100, height: 80, color: 0x16213e, opacity: 0.8 },
       { distance: -150, height: 100, color: 0x0f3460, opacity: 0.6 },
       { distance: -200, height: 120, color: 0x0a4668, opacity: 0.4 },
     ]
 
-    mountainLayers.forEach((ml, index) => {
+    mtnLayers.forEach((ml, index) => {
       const pts: THREE.Vector2[] = []
       for (let i = 0; i <= 50; i++) {
         const x = (i / 50 - 0.5) * 1000
         const y =
           Math.sin(i * 0.1) * ml.height +
           Math.sin(i * 0.05) * ml.height * 0.5 +
-          Math.random() * ml.height * 0.2 -
-          100
+          Math.random() * ml.height * 0.2 - 100
         pts.push(new THREE.Vector2(x, y))
       }
-      pts.push(new THREE.Vector2(5000, -300))
-      pts.push(new THREE.Vector2(-5000, -300))
+      pts.push(new THREE.Vector2(5000, -300), new THREE.Vector2(-5000, -300))
 
-      const mountain = new THREE.Mesh(
+      const m = new THREE.Mesh(
         new THREE.ShapeGeometry(new THREE.Shape(pts)),
-        new THREE.MeshBasicMaterial({
-          color: ml.color,
-          transparent: true,
-          opacity: ml.opacity,
-          side: THREE.DoubleSide,
-        }),
+        new THREE.MeshBasicMaterial({ color: ml.color, transparent: true, opacity: ml.opacity, side: THREE.DoubleSide }),
       )
-      mountain.position.z = ml.distance
-      mountain.position.y = ml.distance
-      mountain.userData = { baseZ: ml.distance, index }
-      refs.scene.add(mountain)
-      refs.mountains.push(mountain)
+      m.position.z = ml.distance
+      m.position.y = ml.distance
+      m.userData = { baseZ: ml.distance, index }
+      refs.scene.add(m)
+      refs.mountains.push(m)
     })
 
-    // Store initial z positions for scroll reset
     refs.locations = refs.mountains.map(m => m.position.z)
 
     // ── Atmosphere ────────────────────────────────────────────────────────────
-    const atmoMaterial = new THREE.ShaderMaterial({
+    const atmoMat = new THREE.ShaderMaterial({
       uniforms: { time: { value: 0 } },
       vertexShader: `
         varying vec3 vNormal;
@@ -310,25 +276,20 @@ export function HorizonHero() {
         }
       `,
       fragmentShader: `
-        varying vec3 vNormal;
-        uniform float time;
+        varying vec3 vNormal; uniform float time;
         void main() {
-          float intensity = pow(0.7 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.0);
-          vec3 atmosphere = vec3(0.3, 0.6, 1.0) * intensity;
-          float pulse = sin(time * 2.0) * 0.1 + 0.9;
-          atmosphere *= pulse;
-          gl_FragColor = vec4(atmosphere, intensity * 0.25);
+          float i = pow(0.7 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.0);
+          vec3 atm = vec3(0.3, 0.6, 1.0) * i * (sin(time * 2.0) * 0.1 + 0.9);
+          gl_FragColor = vec4(atm, i * 0.25);
         }
       `,
       side: THREE.BackSide,
       blending: THREE.AdditiveBlending,
       transparent: true,
     })
-    refs.scene.add(
-      new THREE.Mesh(new THREE.SphereGeometry(600, 32, 32), atmoMaterial),
-    )
+    refs.scene.add(new THREE.Mesh(new THREE.SphereGeometry(600, 32, 32), atmoMat))
 
-    // ── Animate loop ──────────────────────────────────────────────────────────
+    // ── Animation loop ────────────────────────────────────────────────────────
     const animate = () => {
       refs.animationId = requestAnimationFrame(animate)
       const t = Date.now() * 0.001
@@ -336,21 +297,16 @@ export function HorizonHero() {
       refs.stars.forEach(sf => {
         ;(sf.material as THREE.ShaderMaterial).uniforms.time.value = t
       })
-
       if (refs.nebula) {
-        ;(refs.nebula.material as THREE.ShaderMaterial).uniforms.time.value =
-          t * 0.5
+        ;(refs.nebula.material as THREE.ShaderMaterial).uniforms.time.value = t * 0.5
       }
-
-      atmoMaterial.uniforms.time.value = t
+      atmoMat.uniforms.time.value = t
 
       if (refs.camera) {
         const s = smoothCameraPos.current
-        const factor = 0.05
-        s.x += (refs.targetCameraX - s.x) * factor
-        s.y += (refs.targetCameraY - s.y) * factor
-        s.z += (refs.targetCameraZ - s.z) * factor
-
+        s.x += (refs.targetCameraX - s.x) * 0.05
+        s.y += (refs.targetCameraY - s.y) * 0.05
+        s.z += (refs.targetCameraZ - s.z) * 0.05
         refs.camera.position.x = s.x + Math.sin(t * 0.1) * 2
         refs.camera.position.y = s.y + Math.cos(t * 0.15) * 1
         refs.camera.position.z = s.z
@@ -360,7 +316,7 @@ export function HorizonHero() {
       refs.mountains.forEach((mountain, i) => {
         const pf = 1 + i * 0.5
         mountain.position.x = Math.sin(t * 0.1) * 2 * pf
-        mountain.position.y = 50 + Math.cos(t * 0.15) * 1 * pf
+        mountain.position.y = 50 + Math.cos(t * 0.15) * pf
       })
 
       refs.composer?.render()
@@ -369,7 +325,6 @@ export function HorizonHero() {
 
     setIsReady(true)
 
-    // ── Resize ────────────────────────────────────────────────────────────────
     const onResize = () => {
       if (!refs.camera || !refs.renderer || !refs.composer) return
       refs.camera.aspect = window.innerWidth / window.innerHeight
@@ -394,7 +349,7 @@ export function HorizonHero() {
         refs.nebula.geometry.dispose()
         ;(refs.nebula.material as THREE.Material).dispose()
       }
-      atmoMaterial.dispose()
+      atmoMat.dispose()
       refs.renderer?.dispose()
       refs.stars = []
       refs.mountains = []
@@ -402,75 +357,33 @@ export function HorizonHero() {
     }
   }, [])
 
-  // ── GSAP entrance animations ────────────────────────────────────────────────
+  // ── GSAP: menu + scroll-progress entrance only ──────────────────────────────
   useEffect(() => {
     if (!isReady) return
 
-    gsap.set(
-      [
-        menuRef.current,
-        titleRef.current,
-        subtitleRef.current,
-        scrollProgressRef.current,
-      ],
-      { visibility: 'visible' },
-    )
+    gsap.set([menuRef.current, scrollProgressRef.current], { visibility: 'visible' })
 
     const tl = gsap.timeline()
 
     if (menuRef.current) {
-      tl.from(menuRef.current, {
-        x: -100,
-        opacity: 0,
-        duration: 1,
-        ease: 'power3.out',
-      })
+      tl.from(menuRef.current, { x: -80, opacity: 0, duration: 1.2, ease: 'power3.out' })
     }
-
-    if (titleRef.current) {
-      const chars = titleRef.current.querySelectorAll('.title-char')
-      tl.from(
-        chars,
-        { y: 200, opacity: 0, duration: 1.5, stagger: 0.05, ease: 'power4.out' },
-        '-=0.5',
-      )
-    }
-
-    if (subtitleRef.current) {
-      const lines = subtitleRef.current.querySelectorAll('.subtitle-line')
-      tl.from(
-        lines,
-        { y: 50, opacity: 0, duration: 1, stagger: 0.2, ease: 'power3.out' },
-        '-=0.8',
-      )
-    }
-
     if (scrollProgressRef.current) {
-      tl.from(
-        scrollProgressRef.current,
-        { opacity: 0, y: 50, duration: 1, ease: 'power2.out' },
-        '-=0.5',
-      )
+      tl.from(scrollProgressRef.current, { opacity: 0, y: 40, duration: 1, ease: 'power2.out' }, '-=0.6')
     }
 
-    return () => {
-      tl.kill()
-    }
+    return () => { tl.kill() }
   }, [isReady])
 
-  // ── Scroll handling ─────────────────────────────────────────────────────────
+  // ── Scroll → camera + section change ───────────────────────────────────────
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
       const progress = maxScroll > 0 ? Math.min(scrollY / maxScroll, 1) : 0
 
       setScrollProgress(progress)
-      const newSection = Math.min(
-        Math.floor(progress * TOTAL_SECTIONS),
-        TOTAL_SECTIONS - 1,
-      )
+      const newSection = Math.min(Math.floor(progress * TOTAL_SECTIONS), TOTAL_SECTIONS - 1)
       setCurrentSection(newSection)
 
       const refs = threeRefs.current
@@ -479,7 +392,6 @@ export function HorizonHero() {
 
       const cur = CAMERA_POSITIONS[newSection] ?? CAMERA_POSITIONS[0]
       const nxt = CAMERA_POSITIONS[newSection + 1] ?? cur
-
       refs.targetCameraX = cur.x + (nxt.x - cur.x) * sectionProgress
       refs.targetCameraY = cur.y + (nxt.y - cur.y) * sectionProgress
       refs.targetCameraZ = cur.z + (nxt.z - cur.z) * sectionProgress
@@ -516,67 +428,59 @@ export function HorizonHero() {
       <canvas ref={canvasRef} className="horizon-canvas" />
 
       {/* Side menu */}
-      <div
-        ref={menuRef}
-        className="horizon-side-menu"
-        style={{ visibility: 'hidden' }}
-      >
+      <div ref={menuRef} className="horizon-side-menu" style={{ visibility: 'hidden' }}>
         <div className="horizon-menu-icon">
-          <span />
-          <span />
-          <span />
+          <span /><span /><span />
         </div>
-        <div className="horizon-vertical-text">SPACE</div>
+        <div className="horizon-vertical-text">CIBER</div>
       </div>
 
-      {/* First-section fixed overlay */}
+      {/* Gooey morphing text overlay — centered, scroll-driven */}
       <div className="horizon-hero-content">
-        <h1
-          ref={titleRef}
-          className="horizon-title"
-          style={{ visibility: 'hidden' }}
-        >
-          {splitTitle(SECTION_TITLES[0])}
-        </h1>
-        <div
-          ref={subtitleRef}
-          className="horizon-subtitle"
-          style={{ visibility: 'hidden' }}
-        >
-          <p className="subtitle-line">{SECTION_SUBTITLES[0].line1}</p>
-          <p className="subtitle-line">{SECTION_SUBTITLES[0].line2}</p>
-        </div>
-      </div>
-
-      {/* Scroll progress indicator */}
-      <div
-        ref={scrollProgressRef}
-        className="horizon-scroll-progress"
-        style={{ visibility: 'hidden' }}
-      >
-        <div className="horizon-scroll-text">SCROLL</div>
-        <div className="horizon-progress-track">
-          <div
-            className="horizon-progress-fill"
-            style={{ width: `${scrollProgress * 100}%` }}
+        {/* GooeyText cycles through CIBER phrases for the current section */}
+        <div className="horizon-gooey-wrapper">
+          <GooeyText
+            key={currentSection}
+            texts={SECTION_TEXTS[currentSection] ?? SECTION_TEXTS[0]}
+            morphTime={1.2}
+            cooldownTime={1.8}
+            className="w-full h-full"
+            textStyle={{
+              fontFamily: "'Chakra Petch', sans-serif",
+              fontSize: 'clamp(2.2rem, 8vw, 6.5rem)',
+              fontWeight: '700',
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              color: '#ffffff',
+              whiteSpace: 'nowrap',
+            }}
           />
         </div>
+
+        {/* Subtitle — fades on section change */}
+        <p
+          className="horizon-subtitle-text"
+          style={{ opacity: subtitleVisible ? 1 : 0 }}
+        >
+          {subtitleText}
+        </p>
+      </div>
+
+      {/* Scroll progress */}
+      <div ref={scrollProgressRef} className="horizon-scroll-progress" style={{ visibility: 'hidden' }}>
+        <div className="horizon-scroll-text">SCROLL</div>
+        <div className="horizon-progress-track">
+          <div className="horizon-progress-fill" style={{ width: `${scrollProgress * 100}%` }} />
+        </div>
         <div className="horizon-section-counter">
-          {String(currentSection + 1).padStart(2, '0')} /{' '}
-          {String(TOTAL_SECTIONS).padStart(2, '0')}
+          {String(currentSection + 1).padStart(2, '0')} / {String(TOTAL_SECTIONS).padStart(2, '0')}
         </div>
       </div>
 
-      {/* Scrollable sections — create scroll height & reveal content */}
+      {/* Scroll-height sections — no text, just camera travel distance */}
       <div className="horizon-scroll-sections">
         {[...Array(TOTAL_SECTIONS)].map((_, i) => (
-          <section key={i} className="horizon-content-section">
-            <h1 className="horizon-title">{splitTitle(SECTION_TITLES[i + 1] ?? '')}</h1>
-            <div className="horizon-subtitle">
-              <p className="subtitle-line">{SECTION_SUBTITLES[i + 1]?.line1}</p>
-              <p className="subtitle-line">{SECTION_SUBTITLES[i + 1]?.line2}</p>
-            </div>
-          </section>
+          <section key={i} className="horizon-content-section" />
         ))}
       </div>
     </div>

@@ -105,38 +105,29 @@ body {
   z-index: 20;
   text-align: center;
   pointer-events: none;
-  width: 90vw;
+  width: min(90vw, 900px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
 }
 
-/* ── Title ── */
-.horizon-title {
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: clamp(3.5rem, 12vw, 10rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1;
-  color: #fff;
-  overflow: hidden;
+/* Container for GooeyText — must have explicit height */
+.horizon-gooey-wrapper {
+  position: relative;
+  width: 100%;
+  height: clamp(2.6rem, 9vw, 7rem);
 }
 
-/* Individual character for GSAP stagger */
-.title-char {
-  display: inline-block;
-}
-
-/* ── Subtitle ── */
-.horizon-subtitle {
-  margin-top: 1.75rem;
-}
-
-.subtitle-line {
+/* ── Subtitle below GooeyText ── */
+.horizon-subtitle-text {
   font-family: 'IBM Plex Sans', sans-serif;
-  font-size: clamp(0.85rem, 2vw, 1.05rem);
-  color: rgba(255, 255, 255, 0.55);
-  letter-spacing: 0.06em;
-  line-height: 1.7;
-  overflow: hidden;
+  font-size: clamp(0.8rem, 1.8vw, 1rem);
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  transition: opacity 0.3s ease;
+  max-width: 520px;
 }
 
 /* ── Scroll progress bar ── */
@@ -192,12 +183,7 @@ body {
   pointer-events: none;
 }
 
+/* Scroll-height section spacers — no content, just create scroll distance */
 .horizon-content-section {
   height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  padding: 2rem;
 }
