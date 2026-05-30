@@ -1,23 +1,16 @@
 import { useState } from 'react'
-import HeroSection from './components/HeroSection'
-import BlissReveal from './components/BlissReveal'
-import InstallCTA from './components/InstallCTA'
 import IntroScreen from './components/IntroScreen'
+import { HorizonHero } from './components/ui/horizon-hero-section'
 
 export default function App() {
-  // No sessionStorage — shows on every load/hard refresh by design
   const [introComplete, setIntroComplete] = useState(false)
 
   return (
     <>
-      {/* Main site renders immediately so Three.js initializes during spiral */}
-      <main style={{ background: '#050508', overflowX: 'hidden' }}>
-        <HeroSection />
-        <BlissReveal />
-        <InstallCTA />
-      </main>
+      {/* Horizon hero — renders immediately so Three.js boots during spiral */}
+      <HorizonHero />
 
-      {/* Intro overlay — covers everything until Enter is clicked */}
+      {/* Spiral intro overlay — covers everything until Enter is clicked */}
       {!introComplete && (
         <IntroScreen onEnter={() => setIntroComplete(true)} />
       )}

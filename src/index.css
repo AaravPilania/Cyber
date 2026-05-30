@@ -1,100 +1,203 @@
 @import "tailwindcss";
 
-@theme {
-  --color-terminal-green: #00ff88;
-  --color-cold-blue: #4fc3f7;
-  --color-ciber-base: #0a0a0a;
-  --font-chakra: "Chakra Petch", sans-serif;
-  --font-ibm: "IBM Plex Sans", sans-serif;
-  --font-jetbrains: "JetBrains Mono", monospace;
-  --animate-blink: blink 1s step-end infinite;
-}
-
-/* Keyframes must be at top-level to be referenceable by inline animation: */
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-/* RotateWord per-character entrance */
-@keyframes char-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.rw-char {
-  display: inline-block;
-  animation: char-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rw-char { animation: none; }
-}
-
+/* ── Global reset ─────────────────────────────────────────────────────────── */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+}
 
 body {
-  background: #0a0a0a;
-  color: #ffffff;
+  background: #000;
+  color: #fff;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  margin: 0;
 }
 
-#root { width: 100%; min-height: 100vh; }
+#root {
+  width: 100%;
+}
 
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: #0a0a0a; }
-::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+/* Thin scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: #222; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #333; }
 
-.scanlines::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 1px,
-    rgba(0, 0, 0, 0.032) 1px,
-    rgba(0, 0, 0, 0.032) 2px
-  );
-  pointer-events: none;
+/* ── Horizon Hero ──────────────────────────────────────────────────────────── */
+
+/* Outer scroll container — creates the total scroll height */
+.horizon-container {
+  position: relative;
+  width: 100%;
+  height: 300vh; /* 100vh landing + 200vh scroll sections */
+  background: #000;
+}
+
+/* Three.js canvas fixed behind everything */
+.horizon-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  display: block;
+}
+
+/* ── Side menu ── */
+.horizon-side-menu {
+  position: fixed;
+  left: 2rem;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
 }
 
-.terminal-glass {
-  background: rgba(7, 7, 11, 0.9);
-  backdrop-filter: blur(14px);
-  border: 1px solid #242424;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.03),
-    0 8px 40px rgba(0, 0, 0, 0.9),
-    0 0 100px rgba(0, 255, 136, 0.035);
-  transition: box-shadow 0.3s ease;
-}
-.terminal-glass:hover {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.05),
-    0 12px 48px rgba(0, 0, 0, 0.95),
-    0 0 120px rgba(0, 255, 136, 0.065);
+.horizon-menu-icon {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
 }
 
-.cta-btn {
-  border: 1px solid #252525;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+.horizon-menu-icon span {
+  display: block;
+  width: 22px;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 1px;
+  transition: background 0.3s;
 }
-.cta-btn:hover {
-  border-color: rgba(0, 255, 136, 0.45);
-  box-shadow:
-    0 0 24px rgba(0, 255, 136, 0.1),
-    0 0 48px rgba(0, 255, 136, 0.05),
-    inset 0 0 16px rgba(0, 255, 136, 0.025);
+
+.horizon-menu-icon:hover span {
+  background: #fff;
+}
+
+.horizon-vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.6rem;
+  letter-spacing: 0.45em;
+  color: rgba(255, 255, 255, 0.35);
+  margin-top: 0.5rem;
+  user-select: none;
+}
+
+/* ── First-section overlay (fixed centre) ── */
+.horizon-hero-content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  text-align: center;
+  pointer-events: none;
+  width: 90vw;
+}
+
+/* ── Title ── */
+.horizon-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: clamp(3.5rem, 12vw, 10rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: #fff;
+  overflow: hidden;
+}
+
+/* Individual character for GSAP stagger */
+.title-char {
+  display: inline-block;
+}
+
+/* ── Subtitle ── */
+.horizon-subtitle {
+  margin-top: 1.75rem;
+}
+
+.subtitle-line {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: clamp(0.85rem, 2vw, 1.05rem);
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.06em;
+  line-height: 1.7;
+  overflow: hidden;
+}
+
+/* ── Scroll progress bar ── */
+.horizon-scroll-progress {
+  position: fixed;
+  bottom: 2.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.horizon-scroll-text {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.55rem;
+  letter-spacing: 0.45em;
+  color: rgba(255, 255, 255, 0.4);
+  text-transform: uppercase;
+}
+
+.horizon-progress-track {
+  width: 140px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+  border-radius: 1px;
+}
+
+.horizon-progress-fill {
+  height: 100%;
+  background: rgba(255, 255, 255, 0.8);
+  transition: width 0.12s linear;
+  border-radius: 1px;
+}
+
+.horizon-section-counter {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.55rem;
+  letter-spacing: 0.25em;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* ── Scrollable content sections ── */
+.horizon-scroll-sections {
+  position: absolute;
+  top: 100vh; /* start after the first screen */
+  left: 0;
+  right: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.horizon-content-section {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 2rem;
 }
