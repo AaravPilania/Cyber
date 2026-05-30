@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Terminal from './Terminal'
 import TaskBar from './TaskBar'
 import RotateWord from './RotateWord'
+import CosmicBackground from './CosmicBackground'
 
 const STATUS_WORDS = ['automating...', 'executing...', 'monitoring...', 'on standby.']
 
@@ -18,8 +19,11 @@ export default function HeroSection() {
   return (
     <section
       className="relative w-full h-screen overflow-hidden scanlines"
-      style={{ background: '#0a0a0a' }}
+      style={{ background: '#050508' }}
     >
+      {/* ── Three.js cosmic starfield background */}
+      <CosmicBackground />
+
       {/* ── Dot grid — terminal-green tinted, very low opacity */}
       <div
         className="absolute inset-0 pointer-events-none z-[2]"
