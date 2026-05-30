@@ -16,6 +16,21 @@
   50% { opacity: 0; }
 }
 
+/* RotateWord per-character entrance */
+@keyframes char-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.rw-char {
+  display: inline-block;
+  animation: char-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-char { animation: none; }
+}
+
 *,
 *::before,
 *::after {

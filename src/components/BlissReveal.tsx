@@ -9,8 +9,8 @@ export default function BlissReveal() {
   const scrollHintRef = useRef<HTMLDivElement>(null)
   const skyBloomRef   = useRef<HTMLDivElement>(null)
   const hillBloomRef  = useRef<HTMLDivElement>(null)
+  const glowRef       = useRef<HTMLDivElement>(null)
 
-  // SVG filter refs — update stdDeviation directly (fastest path)
   const skyBlurRef = useRef<SVGFEGaussianBlurElement>(null)
   const hilBlurRef = useRef<SVGFEGaussianBlurElement>(null)
   const c1BlurRef  = useRef<SVGFEGaussianBlurElement>(null)
@@ -18,7 +18,6 @@ export default function BlissReveal() {
   const c3BlurRef  = useRef<SVGFEGaussianBlurElement>(null)
   const c4BlurRef  = useRef<SVGFEGaussianBlurElement>(null)
 
-  // SVG group refs — set opacity directly
   const skyGRef = useRef<SVGGElement>(null)
   const hilGRef = useRef<SVGGElement>(null)
   const c1Ref   = useRef<SVGGElement>(null)
@@ -27,75 +26,109 @@ export default function BlissReveal() {
   const c4Ref   = useRef<SVGGElement>(null)
 
   useEffect(() => {
-    let rafId: number
-    let pending = false
+    const el = outerRef.current
+    if (!el) return
 
-    const update = () => {
-      pending = false
-      const el = outerRef.current
-      if (!el) return
+    // ── Anvil helper functions ──
+    const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b)
+    const map   = (v: number, i0: number, i1: number, o0: number, o1: number) =>
+      o0 + (o1 - o0) * clamp((v - i0) / (i1 - i0), 0, 1)
+    const eO    = (t: number) => 1 - (1 - t) ** 3  // ease-out cubic
+    const lerp  = (a: number, b: number, t: number) => a + (b - a) * t
 
-      // Absolute page offset — reliable across all layouts
-      const absTop = el.getBoundingClientRect().top + window.scrollY
-      const travel = window.innerHeight * 2
-      const raw = Math.max(0, Math.min(1, (window.scrollY - absTop) / travel))
+    // Cache absolute position — recomputed on resize
+    let absTop = 0
+    function computeAbsTop() {
+      const rect = el?.getBoundingClientRect()
+      if (rect) absTop = rect.top + window.scrollY
+    }
+    computeAbsTop()
 
-      // Ease-in-out
-      const p = raw < 0.5 ? 2 * raw * raw : -1 + (4 - 2 * raw) * raw
+    // ── Lerp state (Anvil pattern) ──
+    let tgt = 0, cur = 0
+    let rafId: number | null = null
 
-      // ── blur values (SVG user-unit space, viewBox 1920)
-      const skyBlur = (Math.max(0, 26 * (1 - p))).toFixed(1)
-      const hilBlur = (Math.max(0, 20 * (1 - p))).toFixed(1)
-      const cBlur   = (Math.max(0, 17 * (1 - p))).toFixed(1)
+    function render(c: number) {
+      // c = lerped progress [0,1]. Apply ease-out for natural deceleration.
+      const p = eO(c)
 
-      skyBlurRef.current?.setAttribute('stdDeviation', skyBlur)
-      hilBlurRef.current?.setAttribute('stdDeviation', hilBlur)
-      c1BlurRef.current?.setAttribute('stdDeviation', cBlur)
-      c2BlurRef.current?.setAttribute('stdDeviation', cBlur)
-      c3BlurRef.current?.setAttribute('stdDeviation', (Math.max(0, 17 * 1.1 * (1 - p))).toFixed(1))
-      c4BlurRef.current?.setAttribute('stdDeviation', (Math.max(0, 17 * 0.85 * (1 - p))).toFixed(1))
+      // ── SVG blur — feGaussianBlur stdDeviation
+      skyBlurRef.current?.setAttribute('stdDeviation', Math.max(0, lerp(26, 0, p)).toFixed(1))
+      hilBlurRef.current?.setAttribute('stdDeviation', Math.max(0, lerp(20, 0, p)).toFixed(1))
+      const cBase = Math.max(0, lerp(17, 0, p))
+      c1BlurRef.current?.setAttribute('stdDeviation', cBase.toFixed(1))
+      c2BlurRef.current?.setAttribute('stdDeviation', cBase.toFixed(1))
+      c3BlurRef.current?.setAttribute('stdDeviation', Math.max(0, lerp(18.7, 0, p)).toFixed(1))
+      c4BlurRef.current?.setAttribute('stdDeviation', Math.max(0, lerp(14.5, 0, p)).toFixed(1))
 
-      // ── opacity (sky/hill always slightly visible so section never looks dead)
-      skyGRef.current?.setAttribute('opacity', Math.min(1, 0.12 + p * 0.88).toFixed(3))
-      hilGRef.current?.setAttribute('opacity', Math.min(1, 0.10 + p * 0.90).toFixed(3))
-      c1Ref.current?.setAttribute('opacity', Math.max(0, Math.min(1, (p - 0.05) / 0.7)).toFixed(3))
-      c2Ref.current?.setAttribute('opacity', Math.max(0, Math.min(1, (p - 0.10) / 0.65)).toFixed(3))
-      c3Ref.current?.setAttribute('opacity', Math.max(0, Math.min(1, (p - 0.08) / 0.75 * 0.9)).toFixed(3))
-      c4Ref.current?.setAttribute('opacity', Math.max(0, Math.min(1, (p - 0.15) / 0.6 * 0.75)).toFixed(3))
+      // ── SVG group opacity
+      skyGRef.current?.setAttribute('opacity', lerp(0.12, 1, p).toFixed(3))
+      hilGRef.current?.setAttribute('opacity', lerp(0.10, 1, p).toFixed(3))
+      c1Ref.current?.setAttribute('opacity',  clamp(map(p, 0.05, 0.75, 0, 1), 0, 1).toFixed(3))
+      c2Ref.current?.setAttribute('opacity',  clamp(map(p, 0.10, 0.75, 0, 1), 0, 1).toFixed(3))
+      c3Ref.current?.setAttribute('opacity',  clamp(map(p, 0.08, 0.80, 0, 0.9), 0, 1).toFixed(3))
+      c4Ref.current?.setAttribute('opacity',  clamp(map(p, 0.15, 0.70, 0, 0.75), 0, 1).toFixed(3))
 
-      // ── bloom layers
+      // ── Bloom layers
       if (skyBloomRef.current) {
-        skyBloomRef.current.style.opacity = Math.min(0.6, p * 0.75).toFixed(3)
-        skyBloomRef.current.style.transform = `scale(${(0.3 + p * 0.7).toFixed(3)})`
+        skyBloomRef.current.style.opacity   = Math.min(0.65, lerp(0, 0.75, p)).toFixed(3)
+        skyBloomRef.current.style.transform = `scale(${lerp(0.3, 1, p).toFixed(3)})`
       }
       if (hillBloomRef.current) {
-        hillBloomRef.current.style.opacity = Math.min(0.5, p * 0.65).toFixed(3)
-        hillBloomRef.current.style.transform = `scale(${(0.35 + p * 0.65).toFixed(3)})`
+        hillBloomRef.current.style.opacity   = Math.min(0.5, lerp(0, 0.65, p)).toFixed(3)
+        hillBloomRef.current.style.transform = `scale(${lerp(0.35, 1, p).toFixed(3)})`
       }
 
-      // ── text (fades in after 60% scroll)
+      // ── Ambient glow: cold blue (start) → green-gold (end), like Anvil's per-slide glow
+      if (glowRef.current) {
+        const blueAmt  = (lerp(0.22, 0, p) * clamp(map(p, 0, 0.55, 0, 1), 0, 1)).toFixed(3)
+        const greenAmt = lerp(0, 0.18, clamp(map(p, 0.3, 1, 0, 1), 0, 1)).toFixed(3)
+        glowRef.current.style.background =
+          `radial-gradient(ellipse 68% 50% at 50% 45%, rgba(26,92,204,${blueAmt}) 0%, transparent 60%), ` +
+          `radial-gradient(ellipse 62% 44% at 46% 62%, rgba(106,200,40,${greenAmt}) 0%, transparent 55%)`
+      }
+
+      // ── Text — fades in smoothly after 60% lerped progress
       if (textRef.current) {
-        const tp = Math.max(0, (raw - 0.6) / 0.4)
-        textRef.current.style.opacity = tp.toFixed(3)
-        textRef.current.style.transform = `translateY(${((1 - tp) * 30).toFixed(1)}px)`
+        const tp = clamp(map(c, 0.58, 0.95, 0, 1), 0, 1)
+        textRef.current.style.opacity   = eO(tp).toFixed(3)
+        textRef.current.style.transform = `translateY(${lerp(32, 0, eO(tp)).toFixed(1)}px)`
       }
 
-      // ── scroll hint
+      // ── Scroll hint fades out early
       if (scrollHintRef.current) {
-        scrollHintRef.current.style.opacity = Math.max(0, 1 - raw * 8).toFixed(3)
+        scrollHintRef.current.style.opacity = clamp(map(c, 0, 0.12, 1, 0), 0, 1).toFixed(3)
       }
     }
 
-    const onScroll = () => {
-      if (!pending) {
-        pending = true
-        rafId = requestAnimationFrame(update)
-      }
+    function tick() {
+      cur += (tgt - cur) * 0.08
+      render(cur)
+      rafId = Math.abs(tgt - cur) > 0.00005 ? requestAnimationFrame(tick) : null
+    }
+
+    function onScroll() {
+      const travel = window.innerHeight * 2
+      tgt = clamp((window.scrollY - absTop) / travel, 0, 1)
+      if (!rafId) rafId = requestAnimationFrame(tick)
+    }
+
+    let rsTimer: ReturnType<typeof setTimeout>
+    function onResize() {
+      clearTimeout(rsTimer)
+      rsTimer = setTimeout(() => { computeAbsTop(); render(cur) }, 120)
     }
 
     window.addEventListener('scroll', onScroll, { passive: true })
-    update() // run once on mount
-    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(rafId) }
+    window.addEventListener('resize', onResize)
+    render(0)
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
+      clearTimeout(rsTimer)
+      if (rafId) cancelAnimationFrame(rafId)
+    }
   }, [])
 
   return (
@@ -104,10 +137,17 @@ export default function BlissReveal() {
         className="sticky top-0 w-full"
         style={{ height: '100vh', background: '#000', overflow: 'hidden' }}
       >
+        {/* ── Ambient glow — color shifts blue→green as scroll progresses (Anvil pattern) */}
+        <div
+          ref={glowRef}
+          className="absolute inset-0 pointer-events-none z-[1]"
+          style={{ willChange: 'background' }}
+        />
+
         {/* ── Sky radial bloom */}
         <div
           ref={skyBloomRef}
-          className="absolute inset-0 pointer-events-none"
+          className="absolute inset-0 pointer-events-none z-[2]"
           style={{
             background: 'radial-gradient(ellipse 80% 55% at 50% 15%, rgba(26,92,204,0.55) 0%, transparent 70%)',
             transformOrigin: 'center top',
@@ -119,7 +159,7 @@ export default function BlissReveal() {
         {/* ── Hill glow bloom */}
         <div
           ref={hillBloomRef}
-          className="absolute inset-0 pointer-events-none"
+          className="absolute inset-0 pointer-events-none z-[2]"
           style={{
             background: 'radial-gradient(ellipse 65% 45% at 46% 62%, rgba(106,175,40,0.45) 0%, transparent 70%)',
             transformOrigin: '46% 62%',
@@ -128,14 +168,13 @@ export default function BlissReveal() {
           }}
         />
 
-        {/* ── SVG Bliss — uses SVG filter attr, NOT css filter (avoids clipping bug) */}
+        {/* ── SVG Bliss — feGaussianBlur with generous overflow bounds */}
         <svg
           viewBox="0 0 1920 1080"
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 3 }}
           preserveAspectRatio="xMidYMid slice"
         >
           <defs>
-            {/* gradients */}
             <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%"   stopColor="#0b2d9c" />
               <stop offset="30%"  stopColor="#1a5cd4" />
@@ -152,12 +191,6 @@ export default function BlissReveal() {
               <stop offset="100%" stopColor="#72be2a" stopOpacity="0" />
             </radialGradient>
 
-            {/*
-              Filters with expanded bounds so the blur never clips.
-              x/y/width/height are % of the FILTER REGION (element bbox).
-              Sky/hill fill the full viewport so -25%/150% gives plenty of room.
-              Clouds are small so need bigger margin (-80%/260%).
-            */}
             <filter id="f-sky"  x="-25%" y="-25%" width="150%" height="150%">
               <feGaussianBlur ref={skyBlurRef} in="SourceGraphic" stdDeviation="26" />
             </filter>
@@ -178,18 +211,15 @@ export default function BlissReveal() {
             </filter>
           </defs>
 
-          {/* Sky */}
           <g ref={skyGRef} filter="url(#f-sky)" opacity="0.12">
             <path d={SKY} fill="url(#g-sky)" />
           </g>
 
-          {/* Hills + ridge highlight */}
           <g ref={hilGRef} filter="url(#f-hil)" opacity="0.10">
             <path d={HILL} fill="url(#g-hill)" />
             <path d={HILL} fill="url(#g-ridge)" />
           </g>
 
-          {/* Cloud 1 — large, left */}
           <g ref={c1Ref} filter="url(#f-c1)" opacity="0">
             <circle cx="285" cy="235" r="60"  fill="white" fillOpacity="0.96" />
             <circle cx="345" cy="204" r="76"  fill="white" fillOpacity="0.98" />
@@ -199,7 +229,6 @@ export default function BlissReveal() {
             <rect   x="232"  y="244" width="298" height="44" fill="white" fillOpacity="0.92" />
           </g>
 
-          {/* Cloud 2 — upper center */}
           <g ref={c2Ref} filter="url(#f-c2)" opacity="0">
             <circle cx="856"  cy="172" r="56"  fill="white" fillOpacity="0.94" />
             <circle cx="918"  cy="148" r="70"  fill="white" fillOpacity="0.97" />
@@ -209,7 +238,6 @@ export default function BlissReveal() {
             <rect   x="798"   y="182" width="294" height="40" fill="white" fillOpacity="0.90" />
           </g>
 
-          {/* Cloud 3 — right */}
           <g ref={c3Ref} filter="url(#f-c3)" opacity="0">
             <circle cx="1522" cy="218" r="50"  fill="white" fillOpacity="0.90" />
             <circle cx="1582" cy="196" r="62"  fill="white" fillOpacity="0.94" />
@@ -218,7 +246,6 @@ export default function BlissReveal() {
             <rect   x="1460"  y="228" width="242" height="38" fill="white" fillOpacity="0.88" />
           </g>
 
-          {/* Cloud 4 — small, wispy */}
           <g ref={c4Ref} filter="url(#f-c4)" opacity="0">
             <circle cx="648" cy="274" r="36" fill="white" fillOpacity="0.80" />
             <circle cx="698" cy="258" r="46" fill="white" fillOpacity="0.84" />
@@ -230,8 +257,8 @@ export default function BlissReveal() {
         {/* ── Reveal text */}
         <div
           ref={textRef}
-          className="absolute inset-0 flex items-center justify-center pointer-events-none"
-          style={{ opacity: '0', transform: 'translateY(30px)' }}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none z-[10]"
+          style={{ opacity: '0', transform: 'translateY(32px)' }}
         >
           <h2
             className="font-bold text-white uppercase text-center"
@@ -252,19 +279,16 @@ export default function BlissReveal() {
         {/* ── Scroll hint */}
         <div
           ref={scrollHintRef}
-          className="absolute bottom-14 left-1/2 -translate-x-1/2 pointer-events-none flex flex-col items-center gap-2"
+          className="absolute bottom-14 left-1/2 -translate-x-1/2 pointer-events-none flex flex-col items-center gap-2 z-[10]"
           style={{ opacity: '1' }}
         >
           <span
-            className="text-[10px] tracking-[0.3em] uppercase text-[#555]"
+            className="text-[10px] tracking-[0.3em] uppercase text-[#444]"
             style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
           >
             scroll
           </span>
-          <div
-            className="w-px h-8"
-            style={{ background: 'linear-gradient(to bottom, #444, transparent)' }}
-          />
+          <div className="w-px h-8" style={{ background: 'linear-gradient(to bottom, #333, transparent)' }} />
         </div>
       </div>
     </div>
