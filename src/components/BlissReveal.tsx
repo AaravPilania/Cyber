@@ -131,7 +131,8 @@ export default function BlissReveal() {
       rafId = requestAnimationFrame(() => {
         const el = outerRef.current
         if (!el) return
-        const top = el.offsetTop
+        // Use getBoundingClientRect for reliable absolute document offset
+        const top = el.getBoundingClientRect().top + window.scrollY
         const scrollDist = window.innerHeight * 2 // 200vh travel
         const p = Math.max(0, Math.min(1, (window.scrollY - top) / scrollDist))
         setProgress(p)
@@ -139,6 +140,8 @@ export default function BlissReveal() {
     }
 
     window.addEventListener('scroll', onScroll, { passive: true })
+    // Initialise on mount in case page loads mid-scroll
+    onScroll()
     return () => {
       window.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(rafId)

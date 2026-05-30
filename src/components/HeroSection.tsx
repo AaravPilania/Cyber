@@ -77,7 +77,7 @@ export default function HeroSection() {
           className="cta-btn rounded-sm px-6 py-2.5 cursor-pointer"
           style={{ fontFamily: '"JetBrains Mono", monospace' }}
         >
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             {copied ? (
               <motion.span
                 key="copied"

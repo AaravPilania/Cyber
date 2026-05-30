@@ -76,7 +76,7 @@ export default function InstallCTA() {
             <span style={{ color: '#00ff88' }}>ciber</span>
           </p>
 
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={copied ? 'copied' : 'click'}
               initial={{ opacity: 0, y: 3 }}

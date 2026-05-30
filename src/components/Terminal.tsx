@@ -83,9 +83,12 @@ export default function Terminal() {
 
       {/* Terminal body */}
       <div className="px-5 py-4">
-        {/* Prompt history — faint ghost lines for depth */}
+        {/* Prompt history — two commands that ran before the current one */}
         <div className="mb-3 space-y-1.5 opacity-25 pointer-events-none">
-          {COMMANDS.slice(-2).map((cmd, i) => (
+          {[
+            COMMANDS[(COMMANDS.length - 2) % COMMANDS.length],
+            COMMANDS[(COMMANDS.length - 1) % COMMANDS.length],
+          ].map((cmd, i) => (
             <div key={i} className="flex items-center gap-2 text-xs" style={{ fontFamily: '"JetBrains Mono", monospace' }}>
               <span className="text-[#00ff88]">›</span>
               <span className="text-[#555]">{cmd}</span>
