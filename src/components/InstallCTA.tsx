@@ -1,149 +1,152 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 
-const features = ['voice commands', 'scheduled tasks', 'app control']
-
-function GitHubIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M10 .5a9.5 9.5 0 1 0 0 19A9.5 9.5 0 0 0 10 .5ZM10 2a8 8 0 1 1 0 16A8 8 0 0 1 10 2Zm.5 4.75-1.25 2.53-2.79.41 2.02 1.97-.48 2.78L10.5 12.9l2.49 1.54-.48-2.78 2.02-1.97-2.79-.41L10.5 6.75Z"
-      />
-    </svg>
-  )
-}
-
-function StarIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
-      <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 11.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
-    </svg>
-  )
-}
+const FEATURES = ['voice commands', 'scheduled tasks', 'app control']
 
 export default function InstallCTA() {
   const [copied, setCopied] = useState(false)
+  const cmd = 'npx install ciber-agent'
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText('npx install ciber').catch(() => {})
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(cmd) } catch { /* ignore */ }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const slide = (delay = 0) => ({
+    initial:   { opacity: 0, y: 32 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport:  { once: true, margin: '-80px' },
+    transition: { duration: 0.65, ease: 'circOut' as const, delay },
+  })
+
   return (
     <section
-      className="relative min-h-screen flex flex-col items-center justify-center px-4 py-28"
-      style={{ background: '#000' }}
+      className="relative flex flex-col items-center justify-center py-36 px-8 text-center"
+      style={{ background: '#000', minHeight: '100vh' }}
     >
       {/* Top separator */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-px"
-        style={{ background: 'linear-gradient(to right, transparent, #1e1e1e, transparent)' }}
-      />
-
-      {/* Ambient glow */}
       <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-        style={{
-          width: '500px',
-          height: '500px',
-          background: 'radial-gradient(ellipse, rgba(0,255,136,0.03) 0%, transparent 65%)',
-          filter: 'blur(30px)',
-        }}
+        className="absolute top-0 left-0 w-full h-px"
+        style={{ background: 'linear-gradient(to right, transparent, #1e1e1e 30%, #00ff88 50%, #1e1e1e 70%, transparent)' }}
       />
 
-      <div className="relative z-10 text-center max-w-2xl w-full">
-
-        {/* Main install command */}
-        <motion.div
-          className="cursor-pointer inline-block group"
-          onClick={handleCopy}
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+      {/* Main install command */}
+      <motion.div {...slide(0)} className="flex flex-col items-center gap-6 w-full max-w-3xl">
+        <p
+          className="uppercase tracking-[0.4em] text-xs mb-2"
+          style={{ fontFamily: '"IBM Plex Sans", sans-serif', color: '#00ff88', opacity: 0.7 }}
         >
-          <p
-            className="font-medium text-white/90 group-hover:text-white transition-colors duration-200"
+          Get started
+        </p>
+
+        <button
+          onClick={copy}
+          className="group relative flex items-center gap-4 px-8 py-5 border rounded-sm cursor-pointer w-full justify-center"
+          style={{
+            fontFamily: '"JetBrains Mono", monospace',
+            fontSize: 'clamp(1.1rem, 2.8vw, 1.75rem)',
+            color: '#00ff88',
+            background: 'rgba(0,255,136,0.03)',
+            borderColor: 'rgba(0,255,136,0.25)',
+            boxShadow: '0 0 0 transparent',
+            transition: 'all 0.25s ease',
+          }}
+          onMouseEnter={e => {
+            const el = e.currentTarget
+            el.style.background = 'rgba(0,255,136,0.07)'
+            el.style.borderColor = 'rgba(0,255,136,0.6)'
+            el.style.boxShadow = '0 0 40px rgba(0,255,136,0.18), inset 0 0 20px rgba(0,255,136,0.05)'
+          }}
+          onMouseLeave={e => {
+            const el = e.currentTarget
+            el.style.background = 'rgba(0,255,136,0.03)'
+            el.style.borderColor = 'rgba(0,255,136,0.25)'
+            el.style.boxShadow = '0 0 0 transparent'
+          }}
+        >
+          <span style={{ color: 'rgba(0,255,136,0.4)' }}>$</span>
+          <span>{cmd}</span>
+          <span
+            className="ml-auto text-xs tracking-widest uppercase transition-all duration-200"
             style={{
-              fontFamily: '"JetBrains Mono", monospace',
-              fontSize: 'clamp(1.3rem, 4vw, 2.8rem)',
-              letterSpacing: '-0.01em',
+              color: copied ? '#00ff88' : 'rgba(0,255,136,0.35)',
+              fontFamily: '"IBM Plex Sans", sans-serif',
+              fontSize: '0.6rem',
             }}
           >
-            <span style={{ color: '#444' }}>$ </span>
-            npx install{' '}
-            <span style={{ color: '#00ff88' }}>ciber</span>
-          </p>
+            {copied ? '✓ copied' : 'copy'}
+          </span>
+        </button>
+      </motion.div>
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.p
-              key={copied ? 'copied' : 'click'}
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -3 }}
-              transition={{ duration: 0.15 }}
-              className="text-xs mt-2"
-              style={{
-                fontFamily: '"JetBrains Mono", monospace',
-                color: copied ? '#00ff88' : '#363636',
-              }}
-            >
-              {copied ? '✓ copied' : '// click to copy'}
-            </motion.p>
-          </AnimatePresence>
-        </motion.div>
-
-        {/* Feature tags */}
-        <div className="flex items-center justify-center gap-8 mt-12 mb-10">
-          {features.map((f, i) => (
+      {/* Feature tags */}
+      <motion.div {...slide(0.15)} className="flex items-center gap-3 mt-10 flex-wrap justify-center">
+        {FEATURES.map((f, i) => (
+          <span key={f} className="flex items-center gap-3">
             <span
-              key={i}
-              className="text-[10px] uppercase tracking-[0.22em] text-[#444]"
-              style={{ fontFamily: '"IBM Plex Sans", sans-serif', fontWeight: 500 }}
+              className="px-4 py-1.5 rounded-sm uppercase tracking-[0.25em] text-[0.65rem]"
+              style={{
+                fontFamily: '"IBM Plex Sans", sans-serif',
+                color: '#888',
+                border: '1px solid #2a2a2a',
+                background: '#0d0d0d',
+              }}
             >
               {f}
             </span>
-          ))}
-        </div>
+            {i < FEATURES.length - 1 && (
+              <span style={{ color: '#333', fontSize: '0.5rem' }}>◆</span>
+            )}
+          </span>
+        ))}
+      </motion.div>
 
-        {/* Divider dots */}
-        <div className="flex items-center justify-center gap-1.5 mb-10">
-          {[0, 1, 2].map(i => (
-            <div key={i} className="w-1 h-1 rounded-full bg-[#222]" />
-          ))}
-        </div>
-
-        {/* GitHub star */}
-        <motion.a
-          href="https://github.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2.5 px-4 py-2 rounded text-[#666] text-xs hover:text-[#aaa] transition-all duration-200 no-underline"
+      {/* GitHub star */}
+      <motion.div {...slide(0.28)} className="mt-12">
+        <a
+          href="#"
+          className="inline-flex items-center gap-3 px-6 py-3 rounded-sm border text-sm"
           style={{
-            fontFamily: '"JetBrains Mono", monospace',
-            border: '1px solid #1e1e1e',
+            fontFamily: '"IBM Plex Sans", sans-serif',
+            color: '#bbb',
+            borderColor: '#2a2a2a',
+            background: '#0d0d0d',
+            textDecoration: 'none',
+            transition: 'all 0.2s',
           }}
-          whileHover={{
-            borderColor: '#333',
-            boxShadow: '0 0 20px rgba(255,255,255,0.03)',
+          onMouseEnter={e => {
+            const el = e.currentTarget
+            el.style.color = '#fff'
+            el.style.borderColor = '#444'
+          }}
+          onMouseLeave={e => {
+            const el = e.currentTarget
+            el.style.color = '#bbb'
+            el.style.borderColor = '#2a2a2a'
           }}
         >
-          <GitHubIcon />
-          <span>Star on GitHub</span>
-          <span className="text-[#2e2e2e] mx-0.5">·</span>
-          <StarIcon />
-          <span className="text-[#555]">2.1k</span>
-        </motion.a>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+          Star on GitHub
+          <span
+            className="px-2 py-0.5 rounded-sm text-xs"
+            style={{ background: '#1a1a1a', color: '#777', border: '1px solid #333' }}
+          >
+            ★ 0
+          </span>
+        </a>
+      </motion.div>
 
-        {/* Footer note */}
-        <p
-          className="mt-16 text-[9px] text-[#2a2a2a] tracking-[0.3em] uppercase"
-          style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
-        >
-          Built for Windows · Runs local · No telemetry
-        </p>
-      </div>
+      {/* Bottom line */}
+      <motion.p
+        {...slide(0.38)}
+        className="mt-16 text-[0.72rem] uppercase tracking-[0.3em]"
+        style={{ fontFamily: '"IBM Plex Sans", sans-serif', color: '#333' }}
+      >
+        Built for Windows. Runs locally. No cloud required.
+      </motion.p>
     </section>
   )
 }
