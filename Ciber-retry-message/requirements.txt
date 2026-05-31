@@ -1,0 +1,17 @@
+customtkinter>=5.2.0
+openai
+pyautogui
+pygetwindow
+uiautomation
+pyperclip
+pyttsx3
+rich
+SpeechRecognition
+PyAudio
+Pillow
+keyboard
+pystray
+pyinstaller
+fastapi
+uvicorn
+pywebview

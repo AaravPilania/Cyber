@@ -1,0 +1,8 @@
+2026-05-29 15:19:41.547 engine.py[1716] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
+2026-05-29 15:20:46.746 engine.py[1716] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
+2026-05-29 15:45:33.756 engine.py[1749] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
+2026-05-29 15:52:19.010 engine.py[1749] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
+2026-05-29 16:03:17.149 engine.py[1749] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
+2026-05-29 16:57:25.876 engine.py[1666] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
+2026-05-29 17:03:16.855 engine.py[1666] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
+2026-05-29 21:37:19.264 engine.py[1666] _instagram_uia_search -> Can not move cursor. EditControl's BoundingRectangle is (0,0,0,0)[0x0]. SearchProperties: {ControlType: EditControl}
