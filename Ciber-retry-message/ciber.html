@@ -289,7 +289,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
   // Dot grid
   var COLS=120,ROWS=120,JITTER=0.3,SPACING=0.6,HEX_OFF=0.5,DOT_R=0.03,N=COLS*ROWS;
   var geo=new THREE.CircleGeometry(DOT_R,8);
-  var mat=new THREE.MeshBasicMaterial({color:0xffffff});
+  var mat=new THREE.MeshBasicMaterial({color:0xc8dcff});
   var mesh=new THREE.InstancedMesh(geo,mat,N);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
@@ -338,7 +338,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
   var bV=blurMat(false),bScV=new THREE.Scene(); bScV.add(new THREE.Mesh(qG,bV));
 
   var cMat=new THREE.ShaderMaterial({
-    uniforms:{tD:{value:null},tBl:{value:null},bS:{value:0.35},rA:{value:0.0015},rAng:{value:Math.PI/4}},
+    uniforms:{tD:{value:null},tBl:{value:null},bS:{value:0.50},rA:{value:0.0015},rAng:{value:Math.PI/4}},
     vertexShader:VS,
     fragmentShader:'uniform sampler2D tD,tBl;uniform float bS,rA,rAng;varying vec2 vUv;void main(){vec2 sh=vec2(cos(rAng),sin(rAng))*rA;float r=texture2D(tD,vUv+sh).r;float g=texture2D(tD,vUv).g;float b=texture2D(tD,vUv-sh).b;vec3 bl=texture2D(tBl,vUv).rgb*bS;gl_FragColor=vec4(vec3(r,g,b)+bl,1.0);}'
   });
@@ -365,7 +365,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
     tVortex=0;
     switch(window.CIBER_STATE){
       case'IDLE':
-        tExp=0.15+Math.sin(t*0.4)*0.06; tSpd=0.3; tFall=0.1; tDelta=0.5; break;
+        // Only breathe once fully settled — prevents jitter during compression return
+        tExp=(Math.abs(aExp-0.15)<0.05)?0.15+Math.sin(t*0.4)*0.06:0.15;
+        tSpd=0.3; tFall=0.1; tDelta=0.5; break;
       case'TYPING':
         tExp=0.9+Math.sin(t*0.8)*0.03; tSpd=0.5; tFall=0.1; tDelta=0.5; break;
       case'THINKING':
@@ -394,13 +396,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
       var bx=basePos[i*2],by=basePos[i*2+1];
       var tt=t*aSpd-distArr[i]*aFall;
       var k=1+rsw(tt,aDelta,amp*aExp,freq);
-      if(aVortex>0.0001){
-        var vAng=Math.atan2(by,bx)+Math.sin(t*0.7)*distArr[i]*aVortex;
-        var vR=Math.hypot(bx,by)*k;
-        dummy.position.set(Math.cos(vAng)*vR,Math.sin(vAng)*vR,0);
-      } else {
-        dummy.position.set(bx*k,by*k,0);
-      }
+      // Always use vortex formula — when aVortex=0, math collapses to pure radial (no threshold discontinuity)
+      var vAng=Math.atan2(by,bx)+Math.sin(t*0.7)*distArr[i]*aVortex;
+      var vR=Math.hypot(bx,by)*k;
+      dummy.position.set(Math.cos(vAng)*vR,Math.sin(vAng)*vR,0);
       dummy.updateMatrix();
       mesh.setMatrixAt(i,dummy.matrix);
     }
@@ -440,6 +439,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 
 // UI LOGIC
 (function(){
+  var API='';
   var ta=document.getElementById('prompt-ta');
   var sendBtn=document.getElementById('send-btn');
   var sendIco=document.getElementById('sendIco');
@@ -456,15 +456,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
   var recSecs=0,recInt=null,attachedImg=null,pendingTypEl=null;
   var modes={search:false,think:false,canvas:false};
 
-  // Quick pills
-  ['App','Instagram','VS Code','Terminal','YouTube','Google','Screenshot','Time','Chrome','Spotify','Discord','Notepad','Calculator','WhatsApp'].forEach(function(lbl){
-    var b=document.createElement('button');
-    b.className='quick-pill'; b.textContent=lbl;
-    b.onclick=function(){ fillAndSend(lbl); };
-    document.getElementById('quick-pills').appendChild(b);
-  });
+  var DEFAULT_PILLS=['App','Instagram','VS Code','Terminal','YouTube','Google','Screenshot','Time','Chrome','Spotify','Discord','Notepad','Calculator','WhatsApp'];
+  function buildPills(names){
+    var c=document.getElementById('quick-pills'); c.innerHTML='';
+    names.forEach(function(lbl){
+      var b=document.createElement('button');
+      b.className='quick-pill'; b.textContent=lbl;
+      b.onclick=function(){fillAndSend(lbl);};
+      c.appendChild(b);
+    });
+  }
+  buildPills(DEFAULT_PILLS);
 
-  // Voice bars
   for(var bi=0;bi<32;bi++){
     var bar=document.createElement('div');
     bar.className='rec-bar';
@@ -479,7 +482,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
     ta.style.overflowY=sh>240?'auto':'hidden';
   }
   function dot(s){window.CIBER_STATE=s;}
-
   function updPlaceholder(){
     if(modes.search) ta.placeholder='Search the web...';
     else if(modes.think) ta.placeholder='Think deeply...';
@@ -517,19 +519,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 
   ta.addEventListener('input',function(){
     autoResize(); updBtn();
-    dot(ta.value.length>0?'TYPING':(chatMode?'ANSWERED':'IDLE'));
+    dot(ta.value.length>0?'TYPING':'IDLE');
   });
   ta.addEventListener('keydown',function(e){
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!isThinking)send();}
   });
-  ta.addEventListener('focus',function(){
-    if(window.CIBER_STATE==='ANSWERED'&&ta.value.length>0)dot('TYPING');
-  });
+  ta.addEventListener('focus',function(){if(ta.value.length>0)dot('TYPING');});
 
   sendBtn.addEventListener('click',function(){
     if(isThinking){cancelThink();return;}
-    if(isRecording){stopRec();return;}
-    if(!ta.value.trim()){startRec();return;}
+    if(isRecording){stopRecUI();return;}
+    if(!ta.value.trim()){window.ciberListen();return;}
     send();
   });
 
@@ -557,6 +557,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
     r.readAsDataURL(f);
   }
 
+  // ─── REAL API ───────────────────────────────────────────────────
+  function apiPost(path,body){
+    return fetch(API+path,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    }).then(function(r){return r.json();});
+  }
+
   function send(){
     var text=ta.value.trim();
     if(!text&&!attachedImg)return;
@@ -570,28 +579,24 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
     updBtn();
     isThinking=true; dot('THINKING'); pBox.classList.add('loading');
     pendingTypEl=addTyping();
-    setTimeout(function(){
+    apiPost('/api/command',{text:full}).then(function(data){
       isThinking=false; pBox.classList.remove('loading');
       rmEl(pendingTypEl); pendingTypEl=null;
-      addAI(simResp(text));
+      if(data.action==='exit'){try{window.pywebview.api.quit();}catch(e){}return;}
+      addAI(data.message||'Done.');
       dot('IDLE'); updBtn();
-    },5000);
+    }).catch(function(){
+      isThinking=false; pBox.classList.remove('loading');
+      rmEl(pendingTypEl); pendingTypEl=null;
+      addAI('\u26a0\ufe0f Preview mode \u2014 run python main.py to connect the CIBER engine.');
+      dot('IDLE'); updBtn();
+    });
   }
 
   function cancelThink(){
     isThinking=false; pBox.classList.remove('loading');
     rmEl(pendingTypEl); pendingTypEl=null;
     dot('IDLE'); updBtn();
-  }
-
-  function simResp(t){
-    var l=t.toLowerCase();
-    if(l.includes('hello')||l.includes('hi'))return'Hello! I\'m CIBER \u2014 your AI desktop assistant. I can open apps, search the web, take screenshots, and automate complex tasks across your machine.';
-    if(l.includes('time'))return'The current time is '+new Date().toLocaleTimeString()+'.';
-    if(l.includes('screenshot'))return'Screenshot captured and saved to your desktop.';
-    if(l.includes('google'))return'Opening Google...';
-    if(l.includes('spotify'))return'Launching Spotify...';
-    return'Understood. The CIBER engine will parse this and execute the action. Anything else?';
   }
 
   function addUser(text){
@@ -653,8 +658,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
   document.getElementById('btnMin').addEventListener('click',function(){try{window.pywebview.api.hide();}catch(e){}});
   document.getElementById('btnMax').addEventListener('click',function(){try{window.pywebview.api.toggle_fullscreen();}catch(e){}});
 
-  // Voice recording
-  function startRec(){
+  // ─── VOICE ─────────────────────────────────────────────────────
+  function startRecUI(){
     isRecording=true; recSecs=0;
     ta.style.display='none';
     document.getElementById('voice-rec').classList.add('show');
@@ -666,12 +671,40 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
     },1000);
     updBtn();
   }
-  function stopRec(){
+  function stopRecUI(){
     isRecording=false; clearInterval(recInt);
     ta.style.display='';
     document.getElementById('voice-rec').classList.remove('show');
     updBtn();
   }
+
+  // ─── PYWEBVIEW CALLBACKS ────────────────────────────────────────
+  window.ciberSetStatus=function(s){
+    var el=document.getElementById('ai-status');
+    if(el) el.innerHTML='<span class="ai-dot"></span>'+esc(s);
+  };
+  window.ciberOnShow=function(){ta.focus();};
+  window.ciberSendVoice=function(text){
+    ta.value=text; autoResize(); updBtn(); dot('TYPING');
+    setTimeout(send,80);
+  };
+  window.ciberListen=function(){
+    if(isThinking||isRecording)return;
+    startRecUI();
+    fetch(API+'/api/listen')
+      .then(function(r){return r.json();})
+      .then(function(d){
+        stopRecUI();
+        if(d.text&&d.text.trim()){
+          ta.value=d.text.trim(); autoResize(); updBtn(); dot('TYPING');
+          setTimeout(send,120);
+        }
+        try{window.pywebview.api.listen_done();}catch(e){}
+      }).catch(function(){
+        stopRecUI();
+        try{window.pywebview.api.listen_done();}catch(e){}
+      });
+  };
 
   // Sidebar nav
   document.getElementById('sbNav').addEventListener('click',function(e){
@@ -681,11 +714,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
     item.classList.add('active');
   });
 
-  // expose for pywebview integration
-  window.ciberSetStatus=function(s){console.log('Status:',s);};
-  window.ciberOnShow=function(){ta.focus();};
-  window.ciberSendVoice=function(text){ta.value=text;autoResize();updBtn();dot('TYPING');setTimeout(send,80);};
-  window.ciberListen=function(){startRec();};
+  // ─── STARTUP: load real health + apps ──────────────────────────
+  fetch(API+'/api/health').then(function(r){return r.json();}).then(function(d){
+    var n=d.app_count||0;
+    document.querySelector('.home-sub').textContent=n+' apps \xb7 24/7 ready \xb7 voice enabled';
+    document.querySelector('.sb-app-count-lbl').textContent=n+' apps installed';
+    window.ciberSetStatus(d.ai_ready?'AI online':'AI engine loading...');
+  }).catch(function(){});
+
+  fetch(API+'/api/apps').then(function(r){return r.json();}).then(function(d){
+    if(d.apps&&d.apps.length>0) buildPills(d.apps.slice(0,18));
+  }).catch(function(){});
 
   updBtn(); updPlaceholder(); autoResize();
 })();
