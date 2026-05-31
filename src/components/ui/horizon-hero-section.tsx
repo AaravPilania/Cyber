@@ -1,371 +1,344 @@
-import { useEffect, useRef, useState } from 'react'
+'use client'
+import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer'
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass'
+import { gsap } from 'gsap'
 import { GooeyText } from './gooey-text-morphing'
 
 const TITLES = ['HORIZON', 'COSMOS', 'INFINITY']
 
+const MOUNTAIN_LAYERS = [
+  { distance: -50,  height: 120, color: 0x1a1a2e, opacity: 1.0, segments: 60 },
+  { distance: -100, height: 100, color: 0x16213e, opacity: 0.8, segments: 50 },
+  { distance: -150, height: 80,  color: 0x0f3460, opacity: 0.6, segments: 40 },
+  { distance: -200, height: 60,  color: 0x0a4668, opacity: 0.4, segments: 30 },
+]
+
 const SECTIONS = [
-  {
-    title: 'HORIZON',
-    sub1: 'Where vision meets reality,',
-    sub2: 'we shape the future of tomorrow',
-    cam: { x: 0, y: 30, z: 300 },
-  },
-  {
-    title: 'COSMOS',
-    sub1: 'Beyond the boundaries of imagination,',
-    sub2: 'lies the universe of possibilities',
-    cam: { x: 0, y: 40, z: -50 },
-  },
-  {
-    title: 'INFINITY',
-    sub1: 'In the space between thought and creation,',
-    sub2: 'we find the essence of true innovation',
-    cam: { x: 0, y: 50, z: -700 },
-  },
+  { cam: { x: 0, y: 30, z: 300 }, subtitle: 'The AI that runs your Windows PC — so you can run the world.' },
+  { cam: { x: 0, y: 40, z: -50 }, subtitle: 'Speak. Type. Think. CIBER acts.' },
+  { cam: { x: 0, y: 50, z: -700 }, subtitle: 'From open apps to full workflows — total control.' },
 ]
 
 export function HorizonHeroSection() {
   const containerRef = useRef<HTMLDivElement>(null)
-  const canvasRef    = useRef<HTMLCanvasElement>(null)
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const stickyRef = useRef<HTMLDivElement>(null)
+  const subtitleRef = useRef<HTMLSpanElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
+  const counterRef = useRef<HTMLSpanElement>(null)
 
-  const smoothCamRef = useRef({ ...SECTIONS[0].cam })
-  const targetCamRef = useRef({ ...SECTIONS[0].cam })
-  const starsRef     = useRef<THREE.Points[]>([])
+  // Three.js refs
+  const sceneRef = useRef<THREE.Scene | null>(null)
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
+  const composerRef = useRef<EffectComposer | null>(null)
+  const starsRef = useRef<THREE.Points[]>([])
+  const nebulaRef = useRef<THREE.Points | null>(null)
   const mountainsRef = useRef<THREE.Mesh[]>([])
-  const origZRef     = useRef<number[]>([])
-  const nebulaRef    = useRef<THREE.Mesh | null>(null)
-  const animIdRef    = useRef<number | null>(null)
+  const origZRef = useRef<number[]>([])
+  const animIdRef = useRef<number>(0)
 
-  const [scrollProgress, setScrollProgress] = useState(0)
-  const [sectionIdx, setSectionIdx]         = useState(0)
+  // Camera smoothing
+  const smoothCamRef = useRef({ x: 0, y: 30, z: 100 })
+  const targetCamRef = useRef<{ x: number; y: number; z: number } | undefined>(undefined)
+  const sectionRef = useRef(0)
 
-  // ── Three.js ──────────────────────────────────────────────────────────────
   useEffect(() => {
+    const container = containerRef.current
     const canvas = canvasRef.current
-    if (!canvas) return
+    const sticky = stickyRef.current
+    if (!container || !canvas || !sticky) return
 
-    const W = window.innerWidth
-    const H = window.innerHeight
-
+    // ─────────── Scene setup ───────────
     const scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x000000, 0.00025)
+    scene.fog = new THREE.FogExp2(0x000000, 0.002)
+    sceneRef.current = scene
 
-    const camera = new THREE.PerspectiveCamera(75, W / H, 0.1, 2000)
-    camera.position.set(0, 30, 300)
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000)
+    camera.position.z = 100
+    camera.position.y = 20
+    cameraRef.current = camera
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-    renderer.setSize(W, H)
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setSize(window.innerWidth, window.innerHeight)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.2
+    renderer.toneMappingExposure = 0.5
+    rendererRef.current = renderer
+    canvas.appendChild(renderer.domElement)
 
+    // ─────────── Postprocessing ───────────
     const composer = new EffectComposer(renderer)
     composer.addPass(new RenderPass(scene, camera))
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 1.2, 0.5, 0.55))
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.8, 0.4, 0.85
+    )
+    composer.addPass(bloomPass)
+    composerRef.current = composer
 
-    // ── Stars (3 layers) ───────────────────────────────────────────────────
-    for (let layer = 0; layer < 3; layer++) {
-      const N   = 5000
-      const pos = new Float32Array(N * 3)
-      const col = new Float32Array(N * 3)
-      const sz  = new Float32Array(N)
-
-      for (let j = 0; j < N; j++) {
-        const r = 200 + Math.random() * 800
-        const t = Math.random() * Math.PI * 2
-        const p = Math.acos(Math.random() * 2 - 1)
-        pos[j * 3]     = r * Math.sin(p) * Math.cos(t)
-        pos[j * 3 + 1] = r * Math.sin(p) * Math.sin(t)
-        pos[j * 3 + 2] = r * Math.cos(p)
-
-        const c    = new THREE.Color()
-        const pick = Math.random()
-        if      (pick < 0.7) c.setHSL(0, 0, 0.8 + Math.random() * 0.2)
-        else if (pick < 0.9) c.setHSL(0.08, 0.5, 0.8)
-        else                 c.setHSL(0.6,  0.5, 0.8)
-        col[j * 3] = c.r; col[j * 3 + 1] = c.g; col[j * 3 + 2] = c.b
-        sz[j] = Math.random() * 2 + 0.5
-      }
-
-      const geo = new THREE.BufferGeometry()
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-      geo.setAttribute('color',    new THREE.BufferAttribute(col, 3))
-      geo.setAttribute('size',     new THREE.BufferAttribute(sz,  1))
-
-      const mat = new THREE.ShaderMaterial({
-        uniforms: { time: { value: 0 }, depth: { value: layer } },
-        vertexShader: `
-          attribute float size; attribute vec3 color; varying vec3 vColor;
-          uniform float time; uniform float depth;
-          void main() {
-            vColor = color;
-            vec3 p = position;
-            float a = time * 0.05 * (1.0 - depth * 0.3);
-            mat2 rot = mat2(cos(a), -sin(a), sin(a), cos(a));
-            p.xy = rot * p.xy;
-            vec4 mv = modelViewMatrix * vec4(p, 1.0);
-            gl_PointSize = size * (300.0 / -mv.z);
-            gl_Position = projectionMatrix * mv;
-          }
-        `,
-        fragmentShader: `
-          varying vec3 vColor;
-          void main() {
-            float d = length(gl_PointCoord - 0.5);
-            if (d > 0.5) discard;
-            gl_FragColor = vec4(vColor, 1.0 - smoothstep(0.0, 0.5, d));
-          }
-        `,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        vertexColors: true,
-      })
-      const pts = new THREE.Points(geo, mat)
-      scene.add(pts)
-      starsRef.current.push(pts)
-    }
-
-    // ── Nebula ─────────────────────────────────────────────────────────────
-    const nebMat = new THREE.ShaderMaterial({
-      uniforms: {
-        time:    { value: 0 },
-        color1:  { value: new THREE.Color(0x0033ff) },
-        color2:  { value: new THREE.Color(0xff0066) },
-        opacity: { value: 0.3 },
-      },
-      vertexShader: `
-        varying vec2 vUv; varying float vElev; uniform float time;
-        void main() {
-          vUv = uv;
-          vec3 p = position;
-          vElev = sin(p.x * 0.01 + time) * cos(p.y * 0.01 + time) * 20.0;
-          p.z += vElev;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 color1; uniform vec3 color2; uniform float opacity; uniform float time;
-        varying vec2 vUv; varying float vElev;
-        void main() {
-          float m = sin(vUv.x * 10.0 + time) * cos(vUv.y * 10.0 + time);
-          vec3 col = mix(color1, color2, m * 0.5 + 0.5);
-          float alpha = opacity * (1.0 - length(vUv - 0.5) * 2.0) * (1.0 + vElev * 0.01);
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    })
-    const nebula = new THREE.Mesh(new THREE.PlaneGeometry(8000, 4000, 100, 100), nebMat)
-    nebula.position.z = -1050
-    scene.add(nebula)
-    nebulaRef.current = nebula
-
-    // ── Mountain silhouettes ───────────────────────────────────────────────
-    const mDefs = [
-      { z: -50,  h: 60,  color: 0x1a1a2e },
-      { z: -100, h: 80,  color: 0x16213e },
-      { z: -150, h: 100, color: 0x0f3460 },
-      { z: -200, h: 120, color: 0x0a4668 },
+    // ─────────── Stars ───────────
+    const starConfigs = [
+      { count: 5000, size: 0.8, colors: [0xffffff, 0xfff4e6, 0xe8f4f8] },
+      { count: 5000, size: 0.5, colors: [0xffaa44, 0xff8822, 0xffcc66] },
+      { count: 5000, size: 0.4, colors: [0x4488ff, 0x2266cc, 0x88aaff] },
     ]
-    mDefs.forEach((def) => {
-      const pts: THREE.Vector2[] = []
-      for (let i = 0; i <= 50; i++) {
-        const x = (i / 50 - 0.5) * 1000
-        const y = Math.sin(i * 0.1) * def.h + Math.sin(i * 0.05) * def.h * 0.5 - 100
-        pts.push(new THREE.Vector2(x, y))
+    const weightedColors = (cfg: typeof starConfigs[0]) => {
+      const arr: THREE.Color[] = []
+      cfg.colors.forEach((c, i) => {
+        const weight = i === 0 ? 7 : i === 1 ? 2 : 1
+        for (let w = 0; w < weight; w++) arr.push(new THREE.Color(c))
+      })
+      return arr
+    }
+
+    starConfigs.forEach(cfg => {
+      const geo = new THREE.BufferGeometry()
+      const pos: number[] = []
+      const col: number[] = []
+      const palette = weightedColors(cfg)
+      for (let i = 0; i < cfg.count; i++) {
+        pos.push((Math.random() - 0.5) * 2000, (Math.random() - 0.5) * 2000, (Math.random() - 0.5) * 2000)
+        const c = palette[Math.floor(Math.random() * palette.length)]
+        col.push(c.r, c.g, c.b)
       }
-      pts.push(new THREE.Vector2(5000, -300))
-      pts.push(new THREE.Vector2(-5000, -300))
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+      const mat = new THREE.PointsMaterial({ size: cfg.size, vertexColors: true, transparent: true, opacity: 0.8, sizeAttenuation: true })
+      const pts = new THREE.Points(geo, mat)
+      starsRef.current.push(pts)
+      scene.add(pts)
+    })
 
-      const geo  = new THREE.ShapeGeometry(new THREE.Shape(pts))
-      const mat  = new THREE.MeshBasicMaterial({ color: def.color, side: THREE.DoubleSide })
+    // ─────────── Nebula ───────────
+    const nebGeo = new THREE.BufferGeometry()
+    const nebPos: number[] = []
+    const nebCol: number[] = []
+    const nebColors = [new THREE.Color(0x0033ff), new THREE.Color(0xff0066)]
+    for (let i = 0; i < 3000; i++) {
+      const r = Math.random() * 300 + 100
+      const a = Math.random() * Math.PI * 2
+      const b = Math.random() * Math.PI * 2
+      nebPos.push(r * Math.sin(a) * Math.cos(b), r * Math.sin(a) * Math.sin(b), r * Math.cos(a))
+      const c = nebColors[Math.floor(Math.random() * 2)]
+      nebCol.push(c.r, c.g, c.b)
+    }
+    nebGeo.setAttribute('position', new THREE.Float32BufferAttribute(nebPos, 3))
+    nebGeo.setAttribute('color', new THREE.Float32BufferAttribute(nebCol, 3))
+    const nebMat = new THREE.PointsMaterial({ size: 2, vertexColors: true, transparent: true, opacity: 0.3, sizeAttenuation: true })
+    const nebula = new THREE.Points(nebGeo, nebMat)
+    nebulaRef.current = nebula
+    scene.add(nebula)
+
+    // ─────────── Mountains ───────────
+    MOUNTAIN_LAYERS.forEach(layer => {
+      const geo = new THREE.PlaneGeometry(600, layer.height, layer.segments, 1)
+      const pos = geo.attributes['position'] as THREE.BufferAttribute
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getY(i) > 0) {
+          const xFrac = (pos.getX(i) + 300) / 600
+          const peak = Math.sin(xFrac * Math.PI * 3) * layer.height * 0.4
+            + Math.sin(xFrac * Math.PI * 7) * layer.height * 0.2
+            + Math.sin(xFrac * Math.PI * 13) * layer.height * 0.1
+            + (Math.random() - 0.5) * layer.height * 0.15
+          pos.setY(i, pos.getY(i) + peak)
+        }
+      }
+      pos.needsUpdate = true
+      geo.computeVertexNormals()
+
+      const mat = new THREE.MeshBasicMaterial({
+        color: layer.color,
+        transparent: true,
+        opacity: layer.opacity,
+        side: THREE.FrontSide,
+      })
       const mesh = new THREE.Mesh(geo, mat)
-      mesh.position.set(0, def.z, def.z)
-      scene.add(mesh)
+      mesh.position.z = layer.distance
+      mesh.position.y = layer.distance
       mountainsRef.current.push(mesh)
-      origZRef.current.push(def.z)
+      origZRef.current.push(layer.distance)
+      scene.add(mesh)
     })
 
-    // ── Atmosphere glow ────────────────────────────────────────────────────
-    const atmMat = new THREE.ShaderMaterial({
-      uniforms: { time: { value: 0 } },
-      vertexShader: `
-        varying vec3 vNormal;
-        void main() {
-          vNormal = normalize(normalMatrix * normal);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vNormal; uniform float time;
-        void main() {
-          float i = pow(0.7 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.0);
-          vec3 atm = vec3(0.3, 0.6, 1.0) * i * (sin(time * 2.0) * 0.1 + 0.9);
-          gl_FragColor = vec4(atm, i * 0.25);
-        }
-      `,
-      side: THREE.BackSide,
-      blending: THREE.AdditiveBlending,
-      transparent: true,
-    })
-    const atm = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 32), atmMat)
-    scene.add(atm)
+    // ─────────── GSAP entrance ───────────
+    gsap.fromTo('.hz-side-menu', { x: -100, opacity: 0 }, { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out', delay: 0.5 })
+    gsap.fromTo('.hz-subtitle-line', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, stagger: 0.2, ease: 'power3.out', delay: 0.8 })
+    gsap.fromTo('.hz-scroll-indicator', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, ease: 'power3.out', delay: 1.2 })
+    gsap.fromTo('.hz-title-wrapper', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1.5, ease: 'power3.out', delay: 0.3 })
 
-    // ── Render loop ────────────────────────────────────────────────────────
-    const loop = () => {
-      animIdRef.current = requestAnimationFrame(loop)
-      const t = Date.now() * 0.001
+    // ─────────── Scroll handler ───────────
+    const handleScroll = () => {
+      const rect = container.getBoundingClientRect()
+      const scrolled = -rect.top
+      const total = container.scrollHeight - window.innerHeight
+      const progress = Math.max(0, Math.min(1, scrolled / total))
 
-      starsRef.current.forEach(s => {
-        ;(s.material as THREE.ShaderMaterial).uniforms.time.value = t
+      if (progressRef.current) progressRef.current.style.width = `${progress * 100}%`
+
+      const idx = Math.min(Math.floor(progress * SECTIONS.length), SECTIONS.length - 1)
+      if (idx !== sectionRef.current) {
+        sectionRef.current = idx
+        if (subtitleRef.current) {
+          gsap.to(subtitleRef.current, { opacity: 0, y: -20, duration: 0.3, onComplete: () => {
+            if (subtitleRef.current) {
+              subtitleRef.current.textContent = SECTIONS[idx].subtitle
+              gsap.to(subtitleRef.current, { opacity: 1, y: 0, duration: 0.5 })
+            }
+          }})
+        }
+        if (counterRef.current) counterRef.current.textContent = `0${idx + 1}`
+      }
+
+      const s = SECTIONS[idx]
+      const localProg = (progress * SECTIONS.length) - idx
+      let nextCam = s.cam
+      if (idx < SECTIONS.length - 1) {
+        const ns = SECTIONS[idx + 1]
+        nextCam = {
+          x: s.cam.x + (ns.cam.x - s.cam.x) * localProg,
+          y: s.cam.y + (ns.cam.y - s.cam.y) * localProg,
+          z: s.cam.z + (ns.cam.z - s.cam.z) * localProg,
+        }
+      }
+      targetCamRef.current = nextCam
+
+      // Mountain parallax + nebula follow
+      const mountains = mountainsRef.current
+      const orig = origZRef.current
+      mountains.forEach((m, i) => {
+        if (progress > 0.7) {
+          m.position.z = orig[i] + (progress - 0.7) * 3 * 100 * (i + 1)
+        } else {
+          m.position.z = orig[i]
+        }
       })
-      nebMat.uniforms.time.value = t * 0.5
-      atmMat.uniforms.time.value = t
+      const nebula = nebulaRef.current
+      if (nebula && mountains[3]) nebula.position.z = mountains[3].position.z * 0.3
+    }
 
-      const tgt = targetCamRef.current
-      const sm  = smoothCamRef.current
-      sm.x += (tgt.x - sm.x) * 0.05
-      sm.y += (tgt.y - sm.y) * 0.05
-      sm.z += (tgt.z - sm.z) * 0.05
+    window.addEventListener('scroll', handleScroll, { passive: true })
 
-      camera.position.x = sm.x + Math.sin(t * 0.1) * 2
-      camera.position.y = sm.y + Math.cos(t * 0.15) * 1
-      camera.position.z = sm.z
-      camera.lookAt(0, 10, -600)
+    // ─────────── Animate loop ───────────
+    let time = 0
+    const animate = () => {
+      animIdRef.current = requestAnimationFrame(animate)
+      time += 0.01
 
+      starsRef.current.forEach((s, i) => {
+        s.rotation.y += 0.0001 * (i + 1)
+        s.rotation.x += 0.00005 * (i + 1)
+      })
+
+      const nbMat = nebulaRef.current?.material as THREE.PointsMaterial | null
+      if (nbMat) nbMat.opacity = 0.3 + Math.sin(time * 0.5) * 0.1
+
+      // Mountain float + parallax
       mountainsRef.current.forEach((m, i) => {
-        m.position.x = Math.sin(t * 0.1) * 2 * (1 + i * 0.5)
+        const pf = 1 + i * 0.5
+        m.position.x = Math.sin(time * 0.1) * 2 * pf
+        m.position.y = 50 + Math.cos(time * 0.15) * 1 * pf
       })
 
-      composer.render()
-    }
-    loop()
+      // Camera smooth lerp — only if scroll has happened
+      const cam = cameraRef.current
+      if (cam && targetCamRef.current !== undefined) {
+        const target = targetCamRef.current
+        const sm = smoothCamRef.current
+        sm.x += (target.x - sm.x) * 0.05
+        sm.y += (target.y - sm.y) * 0.05
+        sm.z += (target.z - sm.z) * 0.05
+        cam.position.x = sm.x + Math.sin(time * 0.1) * 2
+        cam.position.y = sm.y + Math.cos(time * 0.15) * 1
+        cam.position.z = sm.z
+      } else if (cam) {
+        // subtle float when not scrolling
+        cam.position.x = Math.sin(time * 0.1) * 2
+        cam.position.y = 20 + Math.cos(time * 0.15) * 1
+      }
+      cam?.lookAt(0, 10, -600)
 
-    // ── Resize ─────────────────────────────────────────────────────────────
-    const onResize = () => {
-      camera.aspect = window.innerWidth / window.innerHeight
-      camera.updateProjectionMatrix()
-      renderer.setSize(window.innerWidth, window.innerHeight)
-      composer.setSize(window.innerWidth, window.innerHeight)
+      composerRef.current?.render()
     }
-    window.addEventListener('resize', onResize)
+    animate()
+
+    // ─────────── Resize ───────────
+    const handleResize = () => {
+      if (!cameraRef.current || !rendererRef.current || !composerRef.current) return
+      cameraRef.current.aspect = window.innerWidth / window.innerHeight
+      cameraRef.current.updateProjectionMatrix()
+      rendererRef.current.setSize(window.innerWidth, window.innerHeight)
+      composerRef.current.setSize(window.innerWidth, window.innerHeight)
+    }
+    window.addEventListener('resize', handleResize)
 
     return () => {
-      if (animIdRef.current !== null) cancelAnimationFrame(animIdRef.current)
-      window.removeEventListener('resize', onResize)
-      starsRef.current.forEach(s => {
-        s.geometry.dispose()
-        ;(s.material as THREE.ShaderMaterial).dispose()
-      })
+      cancelAnimationFrame(animIdRef.current)
+      window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', handleResize)
+      composerRef.current?.dispose()
+      rendererRef.current?.dispose()
+      if (canvas.contains(renderer.domElement)) canvas.removeChild(renderer.domElement)
+      sceneRef.current = null
+      cameraRef.current = null
+      rendererRef.current = null
+      composerRef.current = null
       starsRef.current = []
-      mountainsRef.current.forEach(m => {
-        m.geometry.dispose()
-        ;(m.material as THREE.MeshBasicMaterial).dispose()
-      })
       mountainsRef.current = []
-      nebula.geometry.dispose()
-      nebMat.dispose()
-      atm.geometry.dispose()
-      atmMat.dispose()
-      renderer.dispose()
+      nebulaRef.current = null
     }
   }, [])
-
-  // ── Scroll ─────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    const onScroll = () => {
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
-      if (maxScroll <= 0) return
-      const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll))
-      const n        = SECTIONS.length
-      const raw      = progress * n
-      const idx      = Math.min(n - 1, Math.floor(raw))
-      const frac     = raw % 1
-
-      setScrollProgress(progress)
-      setSectionIdx(idx)
-
-      const curr = SECTIONS[idx].cam
-      const next = SECTIONS[Math.min(idx + 1, n - 1)].cam
-      targetCamRef.current = {
-        x: curr.x + (next.x - curr.x) * frac,
-        y: curr.y + (next.y - curr.y) * frac,
-        z: curr.z + (next.z - curr.z) * frac,
-      }
-
-      mountainsRef.current.forEach((m, i) => {
-        m.position.z = progress > 0.7 ? 600000 : origZRef.current[i]
-      })
-      if (nebulaRef.current) {
-        nebulaRef.current.position.z = progress > 0.7 ? 600000 : (origZRef.current[3] ?? -1050)
-      }
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true })
-    onScroll()
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  const sec = SECTIONS[sectionIdx]
 
   return (
     <div ref={containerRef} className="hz-container">
-      <canvas ref={canvasRef} className="hz-canvas" />
+      {/* Fixed canvas */}
+      <div ref={canvasRef} className="hz-canvas" />
 
-      {/* CRT scanlines */}
-      <div className="hz-scanlines" />
+      {/* Sticky viewport */}
+      <div ref={stickyRef} className="hz-sticky">
 
-      <div className="hz-sticky">
         {/* Side menu */}
-        <div className="hz-side-menu">
+        <nav className="hz-side-menu">
           <div className="hz-menu-icon">
             <span /><span /><span />
           </div>
-          <div className="hz-vertical-text">SPACE</div>
-        </div>
+          <div className="hz-vertical-text">CIBER SYSTEM</div>
+        </nav>
 
-        {/* Centre content */}
-        <div className="hz-center">
+        {/* Center content */}
+        <div className="hz-content">
+          {/* GooeyText headline */}
           <div className="hz-title-wrapper">
             <GooeyText
               texts={TITLES}
-              morphTime={1.2}
-              cooldownTime={2.5}
-              className="w-full h-full"
-              textStyle={{
-                fontFamily: "'Chakra Petch', sans-serif",
-                fontSize: 'clamp(3.5rem, 11vw, 10rem)',
-                fontWeight: '700',
-                letterSpacing: '0.12em',
-                color: '#ffffff',
-              }}
+              morphTime={1.5}
+              cooldownTime={0.5}
+              textClassName="hz-title-text"
             />
           </div>
 
-          <div key={sectionIdx} className="hz-subtitle">
-            <p className="hz-sub-line">{sec.sub1}</p>
-            <p className="hz-sub-line">{sec.sub2}</p>
+          {/* Subtitle */}
+          <div className="hz-subtitle-wrapper">
+            <span ref={subtitleRef} className="hz-subtitle-line">
+              {SECTIONS[0].subtitle}
+            </span>
+          </div>
+
+          {/* Scroll indicator */}
+          <div className="hz-scroll-indicator">
+            <div className="hz-scroll-text">SCROLL TO EXPLORE</div>
+            <div className="hz-progress-track">
+              <div ref={progressRef} className="hz-progress-fill" />
+            </div>
+            <span ref={counterRef} className="hz-section-counter">01</span>
           </div>
         </div>
 
-        {/* Scroll progress bar */}
-        <div className="hz-scroll-bar">
-          <span className="hz-scroll-label">SCROLL</span>
-          <div className="hz-progress-track">
-            <div className="hz-progress-fill" style={{ width: `${scrollProgress * 100}%` }} />
-          </div>
-          <span className="hz-section-counter">
-            {String(sectionIdx + 1).padStart(2, '0')} / {String(SECTIONS.length).padStart(2, '0')}
-          </span>
-        </div>
+        {/* Scan-line overlay */}
+        <div className="hz-scanlines" />
       </div>
     </div>
   )
