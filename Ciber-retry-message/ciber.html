@@ -227,6 +227,70 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 .cat-hint-main{font-size:13px;font-weight:500;color:#eee;letter-spacing:.6px;text-align:center;max-width:320px;line-height:1.5}
 .cat-hint-sub{font-size:10px;color:#666;letter-spacing:1.5px;text-transform:uppercase;text-align:center}
 @keyframes catSlideIn{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
+
+/* ─── APPS PANEL ─── */
+#apps-view.active{padding:calc(var(--tb-h) + 12px) 20px 20px;overflow:hidden;gap:10px;display:flex;flex-direction:column}
+.ap-search{background:#0a0a0c;border:0.5px solid #1c1c20;border-radius:9px;height:36px;padding:0 14px;font-family:inherit;font-size:12px;color:#ccc;outline:none;width:100%;max-width:560px;transition:border-color 200ms}
+.ap-search::placeholder{color:#2e2e32}.ap-search:focus{border-color:#378ADD}
+.ap-cats{display:flex;gap:6px;flex-wrap:wrap}
+.ap-cat{height:26px;padding:0 12px;border:0.5px solid #1c1c20;border-radius:5px;background:transparent;font-family:inherit;font-size:11px;color:#555;cursor:pointer;transition:all 150ms;letter-spacing:.3px}
+.ap-cat:hover{border-color:#2a2a2e;color:#aaa}
+.ap-cat.active{border-color:rgba(55,138,221,.4);color:#5ba3e8;background:rgba(55,138,221,.08)}
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:12px;overflow-y:auto;flex:1;padding:4px 2px 8px;align-content:start}
+.ap-tile{width:52px;height:52px;border:1px solid #1e1e22;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:border-color 200ms,background 200ms,opacity 200ms;background:#07070a;justify-self:center}
+.ap-tile:hover{border-color:#378ADD;background:#0c0c10}
+.ap-tile.ap-on{border-color:rgba(55,138,221,.4);background:rgba(55,138,221,.04)}
+.ap-tile.ap-off{opacity:.4}
+.ap-tile img{width:32px;height:32px;object-fit:contain;border-radius:4px;pointer-events:none}
+.ap-badge{position:absolute;bottom:-3px;right:-3px;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:7px;border:1.5px solid #07070a;font-weight:700}
+.ap-badge.ap-badge-on{background:#378ADD;color:#fff}
+.ap-badge.ap-badge-off{background:#252528;color:#666}
+.ap-tooltip{position:absolute;bottom:calc(100%+6px);left:50%;transform:translateX(-50%);background:#1a1a1e;border:0.5px solid #2a2a2e;border-radius:5px;padding:4px 8px;font-size:10px;color:#bbb;white-space:nowrap;pointer-events:none;z-index:100;opacity:0;transition:opacity 150ms;letter-spacing:.3px}
+.ap-tile:hover .ap-tooltip{opacity:1}
+
+/* ─── SETTINGS PANEL ─── */
+#settings-view.active{padding:0;overflow:hidden}
+.sp-wrap{display:flex;flex:1;min-height:0;overflow:hidden;padding-top:var(--tb-h)}
+.sp-sidebar{width:180px;flex-shrink:0;border-right:0.5px solid #141418;overflow-y:auto;padding:12px 8px 20px;scrollbar-width:none}
+.sp-sidebar::-webkit-scrollbar{display:none}
+.sp-content{flex:1;overflow-y:auto;padding:20px 28px 32px;scrollbar-width:none}
+.sp-content::-webkit-scrollbar{display:none}
+.sp-nav-section{font-size:9px;letter-spacing:2.5px;color:#2e2e32;text-transform:uppercase;padding:10px 12px 5px;font-family:inherit}
+.sp-nav-item{display:flex;align-items:center;gap:9px;padding:7px 12px;border-radius:7px;cursor:pointer;font-size:12px;color:#555;transition:background 150ms,color 150ms;white-space:nowrap;border:none;background:transparent;width:100%;text-align:left;font-family:inherit;letter-spacing:.2px;margin-bottom:1px}
+.sp-nav-item:hover{background:rgba(255,255,255,.04);color:#aaa}
+.sp-nav-item.active{background:rgba(55,138,221,.1);color:#5ba3e8}
+.sp-nav-item svg{width:13px;height:13px;flex-shrink:0;opacity:.6}
+.sp-nav-item.active svg{opacity:1}
+.sp-tab{display:none}.sp-tab.active{display:block}
+.sp-tab-title{font-size:17px;font-weight:600;color:#d0d0d4;margin-bottom:3px;letter-spacing:-.3px}
+.sp-tab-desc{font-size:11px;color:#3a3a40;margin-bottom:18px;line-height:1.5}
+.sr{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 14px;border:0.5px solid #1c1c20;border-radius:9px;background:rgba(7,7,9,.7);gap:16px;margin-bottom:6px;min-height:46px}
+.sr-left{flex:1;min-width:0;padding-top:1px}
+.sr-label{font-size:13px;font-weight:500;color:#c8c8cc;line-height:1.3}
+.sr-desc{font-size:11px;color:#454550;margin-top:2px;line-height:1.4}
+.sr-right{flex-shrink:0;display:flex;align-items:center;padding-top:2px}
+.sw{position:relative;display:inline-block;width:38px;height:20px;cursor:pointer;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw-track{position:absolute;inset:0;background:#242428;border-radius:10px;transition:background 200ms}
+.sw-thumb{position:absolute;width:14px;height:14px;background:#666;border-radius:50%;top:3px;left:3px;transition:transform 200ms,background 200ms}
+.sw input:checked+.sw-track{background:#378ADD}
+.sw input:checked+.sw-track+.sw-thumb{transform:translateX(18px);background:#fff}
+.s-sel{background:#0d0d10;border:0.5px solid #242428;border-radius:6px;color:#999;font-family:inherit;font-size:11px;padding:5px 8px;cursor:pointer;outline:none;max-width:150px;transition:border-color 180ms}
+.s-sel:focus{border-color:#378ADD}
+.sr-section{font-size:9px;letter-spacing:2.5px;color:#333338;text-transform:uppercase;padding:14px 0 6px;font-family:inherit}
+.sr-chips{display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px;border:0.5px solid #1c1c20;border-radius:9px;background:rgba(7,7,9,.7);margin-bottom:6px}
+.sr-chip{height:24px;padding:0 10px;border:0.5px solid #242428;border-radius:5px;background:#0d0d10;font-family:inherit;font-size:11px;color:#666;cursor:pointer;transition:all 150ms;letter-spacing:.2px}
+.sr-chip:hover{border-color:#363638;color:#aaa}
+.sr-chip.active{border-color:rgba(55,138,221,.4);color:#5ba3e8;background:rgba(55,138,221,.08)}
+.sr-badge{font-size:10px;padding:3px 10px;border-radius:5px;font-family:inherit;letter-spacing:.5px;border:0.5px solid transparent}
+.sr-badge.red{background:rgba(239,68,68,.08);color:#ef4444;border-color:rgba(239,68,68,.25)}
+.sr-btn{height:26px;padding:0 12px;border:0.5px solid #242428;border-radius:5px;background:#0d0d10;font-family:inherit;font-size:11px;color:#888;cursor:pointer;transition:all 150ms;letter-spacing:.3px}
+.sr-btn:hover{border-color:#363638;color:#ccc}
+.sr-btn.danger{border-color:rgba(239,68,68,.3);color:#ef4444}
+.sr-btn.danger:hover{background:rgba(239,68,68,.07)}
+.sr-input{background:#0d0d10;border:0.5px solid #242428;border-radius:6px;color:#aaa;font-family:inherit;font-size:11px;padding:5px 10px;outline:none;width:180px;transition:border-color 180ms}
+.sr-input:focus{border-color:#378ADD}
+.sr-hotkey{font-size:11px;color:#555;background:#0d0d10;border:0.5px solid #242428;border-radius:5px;padding:3px 10px;letter-spacing:1px;font-family:inherit}
 </style>
 <script type="importmap">
 {
@@ -431,18 +495,208 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 
   <!-- PANELS -->
   <div id="apps-view" class="panel-view">
-    <div class="panel-header">Apps &amp; Programs</div>
-    <input id="apps-search" class="panel-search" placeholder="Search installed apps...">
-    <div class="apps-grid" id="apps-grid"></div>
-  </div>
-  <div id="settings-view" class="panel-view">
-    <div class="panel-header">Settings</div>
-    <div class="settings-list">
-      <div class="setting-row"><span>Wake Word</span><button class="setting-toggle" id="st-wake">OFF</button></div>
-      <div class="setting-row"><span>Voice Input</span><button class="setting-toggle on" id="st-voice">ON</button></div>
-      <div class="setting-row"><span>Theme</span><span class="setting-val">Neural Dark</span></div>
-      <div class="setting-row"><span>Version</span><span class="setting-val">CIBER 2.0</span></div>
+    <input id="apps-search" class="ap-search" placeholder="Search apps...">
+    <div class="ap-cats" id="ap-cats">
+      <button class="ap-cat active" data-cat="all">All</button>
+      <button class="ap-cat" data-cat="enabled">Enabled</button>
+      <button class="ap-cat" data-cat="disabled">Disabled</button>
+      <button class="ap-cat" data-cat="browsers">Browsers</button>
+      <button class="ap-cat" data-cat="productivity">Productivity</button>
+      <button class="ap-cat" data-cat="dev">Dev Tools</button>
+      <button class="ap-cat" data-cat="media">Media</button>
+      <button class="ap-cat" data-cat="system">System</button>
     </div>
+    <div class="ap-grid" id="ap-icon-grid"></div>
+  </div>
+
+  <div id="settings-view" class="panel-view">
+    <div class="sp-wrap">
+      <!-- Settings Sidebar Nav -->
+      <nav class="sp-sidebar" id="sp-sidebar">
+        <div class="sp-nav-section">Agent</div>
+        <button class="sp-nav-item active" data-tab="agent-behavior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+          Agent Behavior
+        </button>
+        <button class="sp-nav-item" data-tab="permissions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Permissions
+        </button>
+        <button class="sp-nav-item" data-tab="ai-model">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-1.98-3 2.5 2.5 0 0 1-1.32-4.24 3 3 0 0 1 .34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.6-1.48"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 1.98-3 2.5 2.5 0 0 0 1.32-4.24 3 3 0 0 0-.34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.6-1.48"/></svg>
+          AI Model
+        </button>
+        <button class="sp-nav-item" data-tab="memory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3H5a2 2 0 0 0-2 2v4"/><path d="M3 15v4a2 2 0 0 0 2 2h4"/><path d="M15 3h4a2 2 0 0 1 2 2v4"/><path d="M21 15v4a2 2 0 0 1-2 2h-4"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          Memory
+        </button>
+        <div class="sp-nav-section">Interface</div>
+        <button class="sp-nav-item" data-tab="ui-interaction">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 12 17 16 21"/></svg>
+          UI &amp; Interaction
+        </button>
+        <button class="sp-nav-item" data-tab="integrations">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Integrations
+        </button>
+        <button class="sp-nav-item" data-tab="scheduling">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Scheduling
+        </button>
+        <div class="sp-nav-section">System</div>
+        <button class="sp-nav-item" data-tab="privacy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Privacy &amp; Data
+        </button>
+        <button class="sp-nav-item" data-tab="persona">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Persona
+        </button>
+        <button class="sp-nav-item" data-tab="performance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Performance
+        </button>
+      </nav>
+
+      <!-- Settings Content -->
+      <div class="sp-content" id="sp-content">
+
+        <!-- Tab: Agent Behavior -->
+        <div class="sp-tab active" id="tab-agent-behavior">
+          <div class="sp-tab-title">Agent Behavior</div>
+          <div class="sp-tab-desc">Control how CIBER executes tasks and handles errors autonomously.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Autonomous Mode</div><div class="sr-desc">Let CIBER plan and execute multi-step tasks without confirmation</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-autonomous"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Confirm Before Action</div><div class="sr-desc">Ask for approval before executing any system action</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-confirm" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Execution Speed</div><div class="sr-desc">How fast CIBER proceeds through task steps</div></div><div class="sr-right"><select class="s-sel" id="cfg-speed"><option>Cautious</option><option selected>Normal</option><option>Fast</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Max Steps per Task</div><div class="sr-desc">Maximum number of actions per single task execution</div></div><div class="sr-right"><select class="s-sel" id="cfg-maxsteps"><option>10</option><option selected>25</option><option>50</option><option>100</option><option>Unlimited</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Retry on Failure</div><div class="sr-desc">Automatically retry failed steps before giving up</div></div><div class="sr-right"><select class="s-sel" id="cfg-retry"><option>Off</option><option>1&times;</option><option selected>2&times;</option><option>3&times;</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Undo Last Action</div><div class="sr-desc">Enable rollback support for reversible actions</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-undo" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Dry Run Mode</div><div class="sr-desc">Simulate actions without executing them &mdash; useful for testing</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-dryrun"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+        </div>
+
+        <!-- Tab: Permissions -->
+        <div class="sp-tab" id="tab-permissions">
+          <div class="sp-tab-title">Permissions</div>
+          <div class="sp-tab-desc">Manage what CIBER can access on your system.</div>
+          <div class="sr-section">File System Access</div>
+          <div class="sr-chips" id="chips-folders">
+            <button class="sr-chip active" data-val="desktop">Desktop</button>
+            <button class="sr-chip active" data-val="downloads">Downloads</button>
+            <button class="sr-chip" data-val="documents">Documents</button>
+            <button class="sr-chip" data-val="custom">+ Custom</button>
+          </div>
+          <div class="sr-section">Network Access</div>
+          <div class="sr-chips" id="chips-network">
+            <button class="sr-chip active" data-val="search">Web Search</button>
+            <button class="sr-chip active" data-val="api">API Calls</button>
+            <button class="sr-chip" data-val="download">File Download</button>
+          </div>
+          <div class="sr-section">System Access</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Screen Capture</div><div class="sr-desc">Allow CIBER to take screenshots and read screen content</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-screen" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Clipboard Read / Write</div><div class="sr-desc">Access clipboard content for copy/paste operations</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-clipboard" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Credential Vault</div><div class="sr-desc">Securely store and retrieve credentials for automations</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-vault"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Shell Access</div><div class="sr-desc">Level of command-line access granted to CIBER</div></div><div class="sr-right"><select class="s-sel" id="cfg-shell"><option selected>Ask Always</option><option>Safe Cmds Only</option><option>Disabled</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Admin / Elevated Actions</div><div class="sr-desc">Actions requiring administrator privileges</div></div><div class="sr-right"><span class="sr-badge red">Disabled</span></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Blocked Apps</div><div class="sr-desc">Prevent CIBER from interacting with specific applications</div></div><div class="sr-right"><button class="sr-btn">Manage</button></div></div>
+        </div>
+
+        <!-- Tab: AI Model -->
+        <div class="sp-tab" id="tab-ai-model">
+          <div class="sp-tab-title">AI Model</div>
+          <div class="sp-tab-desc">Choose and configure the AI model powering CIBER.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Active Model</div><div class="sr-desc">Primary language model used for all responses</div></div><div class="sr-right"><select class="s-sel" id="cfg-model"><option>GPT-4o</option><option selected>Claude Sonnet</option><option>Gemini 2.5 Pro</option><option>Local / Ollama</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Fallback Model</div><div class="sr-desc">Used when the primary model is unavailable</div></div><div class="sr-right"><select class="s-sel" id="cfg-fallback"><option selected>GPT-4o</option><option>Claude Sonnet</option><option>Gemini 2.5 Pro</option><option>None</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Vision / Screen Understanding</div><div class="sr-desc">Process screenshots and images as part of context</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-vision" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">On-Device Inference</div><div class="sr-desc">Run a local model entirely on your hardware</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-ondevice"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Reasoning Depth</div><div class="sr-desc">How much extended thinking the model applies</div></div><div class="sr-right"><select class="s-sel" id="cfg-reasoning"><option>Off</option><option selected>Auto</option><option>Always On</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Temperature</div><div class="sr-desc">Controls creativity and randomness in responses</div></div><div class="sr-right"><select class="s-sel" id="cfg-temp"><option>0.0 &mdash; Precise</option><option>0.3</option><option selected>0.7 &mdash; Balanced</option><option>1.0 &mdash; Creative</option></select></div></div>
+        </div>
+
+        <!-- Tab: Memory -->
+        <div class="sp-tab" id="tab-memory">
+          <div class="sp-tab-title">Memory</div>
+          <div class="sp-tab-desc">Control how CIBER remembers context and past interactions.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Persistent Memory</div><div class="sr-desc">Retain learned facts and preferences across sessions</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-memory" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Context Window Size</div><div class="sr-desc">Maximum tokens loaded into each conversation context</div></div><div class="sr-right"><select class="s-sel" id="cfg-ctx"><option>8k</option><option>32k</option><option selected>128k</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Index Local Files</div><div class="sr-desc">Allow CIBER to search and reference your local documents</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-index"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Session History Retention</div><div class="sr-desc">How long past conversations are stored</div></div><div class="sr-right"><select class="s-sel" id="cfg-retention"><option>Off</option><option>1 Day</option><option selected>7 Days</option><option>30 Days</option><option>Forever</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Memory Viewer</div><div class="sr-desc">Browse and manage stored memories and learned preferences</div></div><div class="sr-right"><button class="sr-btn">Open Viewer</button></div></div>
+        </div>
+
+        <!-- Tab: UI & Interaction -->
+        <div class="sp-tab" id="tab-ui-interaction">
+          <div class="sp-tab-title">UI &amp; Interaction</div>
+          <div class="sp-tab-desc">Customize how CIBER looks and how you interact with it.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Global Hotkey</div><div class="sr-desc">Press anywhere to open CIBER instantly</div></div><div class="sr-right"><span class="sr-hotkey">Alt+Space</span></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Panel Position</div><div class="sr-desc">Where CIBER appears on your screen</div></div><div class="sr-right"><select class="s-sel" id="cfg-position"><option>Left</option><option>Right</option><option selected>Floating</option><option>Fullscreen</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Voice Input</div><div class="sr-desc">Enable microphone for voice commands</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-voice" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Text-to-Speech</div><div class="sr-desc">Read CIBER responses aloud</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-tts"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Action Highlight Overlay</div><div class="sr-desc">Show visual highlights when CIBER interacts with UI elements</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-highlight" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Notification Style</div><div class="sr-desc">How CIBER alerts you to completed tasks</div></div><div class="sr-right"><select class="s-sel" id="cfg-notif"><option selected>Minimal</option><option>Banner</option><option>Silent</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Start with Windows</div><div class="sr-desc">Launch CIBER automatically at startup</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-startup"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Tray Icon</div><div class="sr-desc">Show CIBER icon in the system tray</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-tray" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Theme</div><div class="sr-desc">Color scheme for the CIBER interface</div></div><div class="sr-right"><select class="s-sel" id="cfg-theme"><option>System</option><option>Light</option><option selected>Dark</option></select></div></div>
+        </div>
+
+        <!-- Tab: Integrations -->
+        <div class="sp-tab" id="tab-integrations">
+          <div class="sp-tab-title">Integrations</div>
+          <div class="sp-tab-desc">Connect CIBER to external tools and services.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">MCP Servers</div><div class="sr-desc">Connect Model Context Protocol servers for extended tool use</div></div><div class="sr-right"><button class="sr-btn">Manage</button></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Calendar &amp; Email</div><div class="sr-desc">Read and create calendar events and draft emails</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-calendar"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Browser Extension</div><div class="sr-desc">Control and read content from your web browser</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-browser"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Code Execution Sandbox</div><div class="sr-desc">Run code snippets in an isolated environment</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-sandbox" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Custom Tool Scripts</div><div class="sr-desc">Add your own Python or shell tools to CIBER&rsquo;s toolkit</div></div><div class="sr-right"><button class="sr-btn">Edit</button></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Webhook Triggers</div><div class="sr-desc">Trigger CIBER actions from external webhooks</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-webhooks"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+        </div>
+
+        <!-- Tab: Scheduling -->
+        <div class="sp-tab" id="tab-scheduling">
+          <div class="sp-tab-title">Scheduling</div>
+          <div class="sp-tab-desc">Automate tasks and manage CIBER&rsquo;s availability over time.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Scheduled Tasks</div><div class="sr-desc">Create and manage recurring or timed automations</div></div><div class="sr-right"><button class="sr-btn">Manage</button></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Focus / DND Hours</div><div class="sr-desc">Silence CIBER during your deep work or rest periods</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-dnd"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Trigger on System Events</div><div class="sr-desc">Run automations on login, sleep, wake, or USB events</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-sysevents"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Idle-Time Tasks</div><div class="sr-desc">Run background tasks when your computer is idle</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-idle" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Task Queue</div><div class="sr-desc">View and manage the queue of pending scheduled tasks</div></div><div class="sr-right"><button class="sr-btn">Open Queue</button></div></div>
+        </div>
+
+        <!-- Tab: Privacy & Data -->
+        <div class="sp-tab" id="tab-privacy">
+          <div class="sp-tab-title">Privacy &amp; Data</div>
+          <div class="sp-tab-desc">Control what CIBER stores and what data it shares.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Telemetry</div><div class="sr-desc">Send anonymous usage data to improve CIBER</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-telemetry"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Log All Actions Locally</div><div class="sr-desc">Keep a detailed local log of every action CIBER takes</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-log" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Redact Sensitive Text</div><div class="sr-desc">Automatically hide passwords and PII in logs and screenshots</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-redact" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Block Incognito Windows</div><div class="sr-desc">Prevent CIBER from reading private browser sessions</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-incognito" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Data Residency</div><div class="sr-desc">Region where AI processing and data storage occurs</div></div><div class="sr-right"><select class="s-sel" id="cfg-residency"><option selected>Auto</option><option>US</option><option>EU</option><option>Asia-Pacific</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Clear All Data</div><div class="sr-desc">Permanently delete all stored conversations, memories, and logs</div></div><div class="sr-right"><button class="sr-btn danger" id="btn-clear-data">Reset Everything</button></div></div>
+        </div>
+
+        <!-- Tab: Persona -->
+        <div class="sp-tab" id="tab-persona">
+          <div class="sp-tab-title">Persona</div>
+          <div class="sp-tab-desc">Shape CIBER&rsquo;s personality and communication style.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Agent Name</div><div class="sr-desc">The name CIBER uses to identify itself in conversations</div></div><div class="sr-right"><input class="sr-input" type="text" id="cfg-name" value="CIBER" placeholder="CIBER"></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Response Style</div><div class="sr-desc">How detailed and verbose CIBER&rsquo;s responses are</div></div><div class="sr-right"><select class="s-sel" id="cfg-style"><option>Brief</option><option selected>Balanced</option><option>Detailed</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Preferred Language</div><div class="sr-desc">Language CIBER responds in by default</div></div><div class="sr-right"><select class="s-sel" id="cfg-lang"><option selected>English</option><option>Spanish</option><option>French</option><option>German</option><option>Japanese</option><option>Hindi</option><option>Chinese</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Role / Expertise Context</div><div class="sr-desc">Tell CIBER about your profession to get more relevant help</div></div><div class="sr-right"><button class="sr-btn">Edit</button></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">System Prompt</div><div class="sr-desc">Custom instructions prepended to every conversation</div></div><div class="sr-right"><button class="sr-btn">Edit</button></div></div>
+        </div>
+
+        <!-- Tab: Performance -->
+        <div class="sp-tab" id="tab-performance">
+          <div class="sp-tab-title">Performance</div>
+          <div class="sp-tab-desc">Optimize CIBER for speed or power efficiency.</div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">GPU Acceleration</div><div class="sr-desc">Use GPU for faster local model inference</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-gpu" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">CPU Cap</div><div class="sr-desc">Maximum CPU usage allowed for background CIBER processes</div></div><div class="sr-right"><select class="s-sel" id="cfg-cpu"><option>25%</option><option>50%</option><option selected>75%</option><option>Unlimited</option></select></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Battery Saver</div><div class="sr-desc">Reduce background activity on battery power</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-battery"><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Cache Model Responses</div><div class="sr-desc">Save repeated responses for faster retrieval</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-cache" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+          <div class="sr"><div class="sr-left"><div class="sr-label">Background Processing</div><div class="sr-desc">Allow CIBER to process tasks when the panel is hidden</div></div><div class="sr-right"><label class="sw"><input type="checkbox" id="cfg-bgproc" checked><span class="sw-track"></span><span class="sw-thumb"></span></label></div></div>
+        </div>
+
+      </div><!-- /sp-content -->
+    </div><!-- /sp-wrap -->
   </div>
 
   
@@ -1089,32 +1343,94 @@ animate();
     document.querySelectorAll('.sb-item[data-view]').forEach(function(b){b.classList.remove('active');});
     item.classList.add('active');showView(item.dataset.view);
   });
-  document.getElementById('apps-search').addEventListener('input',function(){
-    var q=this.value.toLowerCase();
-    document.querySelectorAll('#apps-grid .app-chip').forEach(function(btn){
-      btn.style.display=btn.textContent.toLowerCase().includes(q)?'':'none';
-    });
-  });
-  function populateAppsGrid(names){
-    var g=document.getElementById('apps-grid');g.innerHTML='';
-    names.forEach(function(n){
-      var b=document.createElement('button');b.className='app-chip';b.textContent=n;
-      b.onclick=function(){
-        document.querySelectorAll('.sb-item[data-view]').forEach(function(x){x.classList.remove('active');});
-        var a=document.querySelector('.sb-item[data-view="assistant"]');if(a)a.classList.add('active');
-        showView('assistant');fillAndSend('open '+n);
-      };g.appendChild(b);
+  // ── Apps panel ─────────────────────────────────────────────
+  var APPS_DATA=[
+    {name:'Chrome',domain:'google.com',cat:'browsers'},{name:'Firefox',domain:'mozilla.org',cat:'browsers'},
+    {name:'Edge',domain:'microsoft.com',cat:'browsers'},{name:'Brave',domain:'brave.com',cat:'browsers'},
+    {name:'Opera',domain:'opera.com',cat:'browsers'},
+    {name:'Word',domain:'microsoft.com',cat:'productivity'},{name:'Excel',domain:'microsoft.com',cat:'productivity'},
+    {name:'PowerPoint',domain:'microsoft.com',cat:'productivity'},{name:'Outlook',domain:'microsoft.com',cat:'productivity'},
+    {name:'Teams',domain:'microsoft.com',cat:'productivity'},{name:'Slack',domain:'slack.com',cat:'productivity'},
+    {name:'Notion',domain:'notion.so',cat:'productivity'},{name:'Obsidian',domain:'obsidian.md',cat:'productivity'},
+    {name:'Todoist',domain:'todoist.com',cat:'productivity'},{name:'Trello',domain:'trello.com',cat:'productivity'},
+    {name:'VS Code',domain:'code.visualstudio.com',cat:'dev'},{name:'GitHub',domain:'github.com',cat:'dev'},
+    {name:'Terminal',domain:'microsoft.com',cat:'dev'},{name:'Postman',domain:'postman.com',cat:'dev'},
+    {name:'Docker',domain:'docker.com',cat:'dev'},{name:'Figma',domain:'figma.com',cat:'dev'},
+    {name:'Cursor',domain:'cursor.sh',cat:'dev'},{name:'Warp',domain:'warp.dev',cat:'dev'},
+    {name:'Spotify',domain:'spotify.com',cat:'media'},{name:'VLC',domain:'videolan.org',cat:'media'},
+    {name:'YT Music',domain:'music.youtube.com',cat:'media'},{name:'Photos',domain:'microsoft.com',cat:'media'},
+    {name:'Plex',domain:'plex.tv',cat:'media'},
+    {name:'Settings',domain:'microsoft.com',cat:'system'},{name:'Task Manager',domain:'microsoft.com',cat:'system'},
+    {name:'OneDrive',domain:'onedrive.live.com',cat:'system'},{name:'Defender',domain:'microsoft.com',cat:'system'},
+    {name:'1Password',domain:'1password.com',cat:'system'},{name:'Bitwarden',domain:'bitwarden.com',cat:'system'},
+    {name:'PowerToys',domain:'microsoft.com',cat:'system'}
+  ];
+  var appsState={};
+  APPS_DATA.forEach(function(a){appsState[a.name]=true;});
+  var apActiveCat='all';
+  var apSearchQ='';
+
+  function buildAppsGrid(){
+    var grid=document.getElementById('ap-icon-grid');
+    if(!grid)return;
+    grid.innerHTML='';
+    APPS_DATA.forEach(function(app){
+      var enabled=appsState[app.name];
+      var catMatch=(apActiveCat==='all')||(apActiveCat==='enabled'&&enabled)||(apActiveCat==='disabled'&&!enabled)||(apActiveCat===app.cat);
+      var searchMatch=!apSearchQ||app.name.toLowerCase().includes(apSearchQ);
+      if(!catMatch||!searchMatch)return;
+      var tile=document.createElement('div');
+      tile.className='ap-tile'+(enabled?' ap-on':' ap-off');
+      var img=document.createElement('img');
+      img.src='https://www.google.com/s2/favicons?domain='+app.domain+'&sz=128';
+      img.alt=app.name;img.width=32;img.height=32;
+      var badge=document.createElement('div');
+      badge.className='ap-badge'+(enabled?' ap-badge-on':' ap-badge-off');
+      badge.textContent=enabled?'✓':'✕';
+      var tip=document.createElement('div');tip.className='ap-tooltip';tip.textContent=app.name;
+      tile.appendChild(img);tile.appendChild(badge);tile.appendChild(tip);
+      tile.addEventListener('click',function(){
+        appsState[app.name]=!appsState[app.name];
+        buildAppsGrid();
+      });
+      grid.appendChild(tile);
     });
   }
 
-  document.getElementById('st-wake').addEventListener('click',function(){
-    var on=this.classList.toggle('on');this.textContent=on?'ON':'OFF';
-    apiPost('/api/config',{wake_word_enabled:on}).catch(function(){});
-  });
-  document.getElementById('st-voice').addEventListener('click',function(){
-    var on=this.classList.toggle('on');this.textContent=on?'ON':'OFF';
-    voiceEnabled=on;
-    apiPost('/api/config',{voice_enabled:on}).catch(function(){});
+  var apSearchEl=document.getElementById('apps-search');
+  if(apSearchEl){
+    apSearchEl.oninput=function(){apSearchQ=this.value.toLowerCase().trim();buildAppsGrid();};
+  }
+  var apCatsEl=document.getElementById('ap-cats');
+  if(apCatsEl){
+    apCatsEl.addEventListener('click',function(e){
+      var btn=e.target.closest('.ap-cat');if(!btn)return;
+      apCatsEl.querySelectorAll('.ap-cat').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      apActiveCat=btn.dataset.cat;
+      buildAppsGrid();
+    });
+  }
+
+  // ── Settings panel tab switcher ───────────────────────────
+  var spSidebar=document.getElementById('sp-sidebar');
+  if(spSidebar){
+    spSidebar.addEventListener('click',function(e){
+      var item=e.target.closest('.sp-nav-item[data-tab]');if(!item)return;
+      spSidebar.querySelectorAll('.sp-nav-item').forEach(function(b){b.classList.remove('active');});
+      item.classList.add('active');
+      var tabId='tab-'+item.dataset.tab;
+      document.querySelectorAll('.sp-tab').forEach(function(t){t.classList.remove('active');});
+      var tab=document.getElementById(tabId);if(tab)tab.classList.add('active');
+    });
+  }
+
+  // ── Chip group toggles (settings permissions) ─────────────
+  document.querySelectorAll('.sr-chips').forEach(function(group){
+    group.addEventListener('click',function(e){
+      var chip=e.target.closest('.sr-chip');if(!chip)return;
+      chip.classList.toggle('active');
+    });
   });
   document.querySelectorAll('[data-cmd]').forEach(function(el){
     el.addEventListener('click',function(){fillAndSend(el.dataset.cmd);});
@@ -1160,11 +1476,11 @@ animate();
   }).catch(function(){});
 
   fetch('/api/apps').then(function(r){return r.json();}).then(function(d){
-    if(d.apps&&d.apps.length>0){buildPills(d.apps.slice(0,18));populateAppsGrid(d.apps);
+    if(d.apps&&d.apps.length>0){buildPills(d.apps.slice(0,18));
       document.getElementById('appCountLbl').textContent=d.apps.length+' apps indexed';}
   }).catch(function(){});
 
-  populateAppsGrid(DEFAULT_PILLS);
+  buildAppsGrid();
   window.addEventListener('resize',function(){if(chatMode)updateChatPadding();});
   updBtn();updPlaceholder();autoResize();
 })();
