@@ -220,9 +220,21 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 .setting-val{font-size:11px;color:#1a1a1a;letter-spacing:.5px}
 #main.panel-mode #home-view,#main.panel-mode #chat-view,#main.panel-mode #bottom-input-wrap{display:none!important}
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+    "three/examples/jsm/postprocessing/EffectComposer.js": "https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/EffectComposer.js",
+    "three/examples/jsm/postprocessing/RenderPass.js": "https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/RenderPass.js",
+    "three/examples/jsm/postprocessing/ShaderPass.js": "https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/ShaderPass.js",
+    "three/examples/jsm/postprocessing/UnrealBloomPass.js": "https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+    "three/examples/jsm/shaders/RGBShiftShader.js": "https://unpkg.com/three@0.128.0/examples/jsm/shaders/RGBShiftShader.js"
+  }
+}
+</script>
 </head>
 <body>
-<canvas id="bg3d"></canvas>
+<div id="bg3d"></div>
 <div id="bg-overlay"></div>
 <div id="app">
 
@@ -429,120 +441,134 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 </main>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module">
+// ============================================================
+// AI HERO BACKGROUND — exact AiHeroBackground component port
+// ============================================================
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { RGBShiftShader } from 'three/examples/jsm/shaders/RGBShiftShader.js';
+
+const container = document.getElementById('bg3d');
+while (container.firstChild) container.removeChild(container.firstChild);
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.setClearColor(0x000000, 1);
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const camera = new THREE.OrthographicCamera();
+
+const renderPass = new RenderPass(scene, camera);
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(container.clientWidth, container.clientHeight),
+  0.35, 0.8, 0.15
+);
+const rgbShift = new ShaderPass(RGBShiftShader);
+rgbShift.uniforms['amount'].value = 0.0015;
+rgbShift.uniforms['angle'].value = Math.PI / 4;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(renderPass);
+composer.addPass(bloom);
+composer.addPass(rgbShift);
+
+const GRID = { cols: 120, rows: 120, jitter: 0.3, hexOffset: 0.5, dotRadius: 0.03, spacing: 0.6 };
+const total = GRID.cols * GRID.rows;
+const geometry = new THREE.CircleGeometry(GRID.dotRadius, 8);
+const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const dots = new THREE.InstancedMesh(geometry, material, total);
+dots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(dots);
+
+const basePos = new Float32Array(total * 2);
+const distArr = new Float32Array(total);
+const xOffset = (GRID.cols - 1) * GRID.spacing * 0.5;
+const yOffset = (GRID.rows - 1) * GRID.spacing * 0.5;
+let idx = 0;
+const dummy = new THREE.Object3D();
+
+for (let r = 0; r < GRID.rows; r++) {
+  for (let c = 0; c < GRID.cols; c++, idx++) {
+    let x = c * GRID.spacing - xOffset;
+    let y = r * GRID.spacing - yOffset;
+    y += (c % 2) * GRID.hexOffset * GRID.spacing;
+    x += (Math.random() - 0.5) * GRID.jitter;
+    y += (Math.random() - 0.5) * GRID.jitter;
+    basePos[idx * 2 + 0] = x;
+    basePos[idx * 2 + 1] = y;
+    const len = Math.hypot(x, y);
+    const ang = Math.atan2(y, x);
+    const oct = 0.5 * Math.cos(ang * 8.0);
+    distArr[idx] = len + oct * 0.75;
+    dummy.position.set(x, y, 0);
+    dummy.updateMatrix();
+    dots.setMatrixAt(idx, dummy.matrix);
+  }
+}
+
+function roundedSquareWave(t, delta, a, f) {
+  return ((2 * a) / Math.PI) * Math.atan(Math.sin(2 * Math.PI * t * f) / delta);
+}
+
+const clock = new THREE.Clock();
+let animationFrameId;
+
+function animate() {
+  animationFrameId = requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const speed = 0.5, amp = 0.75, freq = 0.3, falloff = 0.035;
+  const phase = (Math.sin(2 * Math.PI * t * freq) + 1) * 0.5;
+  rgbShift.uniforms['amount'].value = 0.001 + phase * 0.0025;
+  const mat = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  for (let i = 0; i < total; i++) {
+    const x0 = basePos[i * 2 + 0];
+    const y0 = basePos[i * 2 + 1];
+    const dist = distArr[i];
+    const localDelta = THREE.MathUtils.lerp(0.05, 0.2, Math.min(1.0, dist / 70.0));
+    const tt = t * speed - dist * falloff;
+    const k = 1 + roundedSquareWave(tt, localDelta, amp, freq);
+    pos.set(x0 * k, y0 * k, 0);
+    mat.set(1, 0, 0, pos.x, 0, 1, 0, pos.y, 0, 0, 1, 0, 0, 0, 0, 1);
+    dots.setMatrixAt(i, mat);
+  }
+  dots.instanceMatrix.needsUpdate = true;
+  composer.render();
+}
+
+const resizeCamera = () => {
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  const aspect = w / h;
+  const worldHeight = 10;
+  const worldWidth = worldHeight * aspect;
+  camera.left = -worldWidth / 2;
+  camera.right = worldWidth / 2;
+  camera.top = worldHeight / 2;
+  camera.bottom = -worldHeight / 2;
+  camera.near = -100;
+  camera.far = 100;
+  camera.position.set(0, 0, 10);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  if (rgbShift.uniforms['resolution']) rgbShift.uniforms['resolution'].value.set(w, h);
+  bloom.setSize(w, h);
+};
+
+new ResizeObserver(resizeCamera).observe(container);
+resizeCamera();
+animate();
+</script>
+
 <script>
-// ============================================================
-// THREE.JS ANIMATED DOT BACKGROUND — state-reactive
-// ============================================================
-(function(){
-  var canvas = document.getElementById('bg3d');
-  var W = window.innerWidth, H = window.innerHeight;
-  var renderer = new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance',canvas:canvas});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  renderer.setClearColor(0x000000,1);
-  renderer.autoClear = false;
-
-  var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x000000);
-  var WORLD_H=10, aspect=W/H, worldW=WORLD_H*aspect;
-  var cam = new THREE.OrthographicCamera(-worldW/2,worldW/2,WORLD_H/2,-WORLD_H/2,-1000,1000);
-  renderer.setSize(W,H,false);
-
-  // Dot grid
-  var COLS=120,ROWS=120,N=COLS*ROWS;
-  var geo = new THREE.CircleGeometry(0.028,8);
-  var mat = new THREE.MeshBasicMaterial({color:0xc8dcff});
-  var mesh = new THREE.InstancedMesh(geo,mat,N);
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(mesh);
-
-  var basePos=new Float32Array(N*2), distArr=new Float32Array(N);
-  var SP=0.6, HO=0.5, JT=0.3;
-  for(var ci=0;ci<COLS;ci++){for(var ri=0;ri<ROWS;ri++){
-    var idx=ci*ROWS+ri;
-    var x=(ci-COLS/2+0.5)*SP, y=(ri-ROWS/2+0.5)*SP;
-    if(ci%2===0) y+=HO*SP;
-    x+=(Math.random()-.5)*2*JT; y+=(Math.random()-.5)*2*JT;
-    basePos[idx*2]=x; basePos[idx*2+1]=y;
-    distArr[idx]=Math.hypot(x,y)+0.75*Math.cos(Math.atan2(y,x)*8.0)*0.75;
-  }}
-
-  // Post-processing: brightpass → blur → composite + RGB shift
-  var oC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  var qG=new THREE.PlaneGeometry(2,2);
-  function mkRT(w,h){return new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});}
-  var rtS=mkRT(W,H),rtB=mkRT(W>>1,H>>1),rtH2=mkRT(W>>1,H>>1),rtV=mkRT(W>>1,H>>1);
-  var VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position,1.0);}';
-  var brightMat=new THREE.ShaderMaterial({uniforms:{tD:{value:null},thr:{value:0.10}},vertexShader:VS,
-    fragmentShader:'uniform sampler2D tD;uniform float thr;varying vec2 vUv;void main(){vec4 c=texture2D(tD,vUv);float l=dot(c.rgb,vec3(0.2126,0.7152,0.0722));gl_FragColor=(l>thr)?c:vec4(0.,0.,0.,1.);}'});
-  var bSc=new THREE.Scene();bSc.add(new THREE.Mesh(qG,brightMat));
-  function blurMat(hz){return new THREE.ShaderMaterial({uniforms:{tD:{value:null},ts:{value:new THREE.Vector2(1.0/(W>>1),1.0/(H>>1))},hz:{value:hz}},vertexShader:VS,
-    fragmentShader:'uniform sampler2D tD;uniform vec2 ts;uniform bool hz;varying vec2 vUv;void main(){vec3 r=texture2D(tD,vUv).rgb*0.2270270270;float w1=0.3162162162,w2=0.0702702703,o1=1.3846153846,o2=3.2307692308;if(hz){r+=texture2D(tD,vUv+vec2(ts.x*o1,0.)).rgb*w1;r+=texture2D(tD,vUv-vec2(ts.x*o1,0.)).rgb*w1;r+=texture2D(tD,vUv+vec2(ts.x*o2,0.)).rgb*w2;r+=texture2D(tD,vUv-vec2(ts.x*o2,0.)).rgb*w2;}else{r+=texture2D(tD,vUv+vec2(0.,ts.y*o1)).rgb*w1;r+=texture2D(tD,vUv-vec2(0.,ts.y*o1)).rgb*w1;r+=texture2D(tD,vUv+vec2(0.,ts.y*o2)).rgb*w2;r+=texture2D(tD,vUv-vec2(0.,ts.y*o2)).rgb*w2;}gl_FragColor=vec4(r,1.0);}'});}
-  var bH=blurMat(true),bScH=new THREE.Scene();bScH.add(new THREE.Mesh(qG,bH));
-  var bV=blurMat(false),bScV=new THREE.Scene();bScV.add(new THREE.Mesh(qG,bV));
-  var cMat=new THREE.ShaderMaterial({uniforms:{tD:{value:null},tBl:{value:null},bS:{value:0.52},rA:{value:0.0015},rAng:{value:Math.PI/4}},vertexShader:VS,
-    fragmentShader:'uniform sampler2D tD,tBl;uniform float bS,rA,rAng;varying vec2 vUv;void main(){vec2 sh=vec2(cos(rAng),sin(rAng))*rA;float r=texture2D(tD,vUv+sh).r;float g=texture2D(tD,vUv).g;float b=texture2D(tD,vUv-sh).b;vec3 bl=texture2D(tBl,vUv).rgb*bS;gl_FragColor=vec4(vec3(r,g,b)+bl,1.0);}'});
-  var cSc=new THREE.Scene();cSc.add(new THREE.Mesh(qG,cMat));
-
-  // State system
-  window.CIBER_STATE='IDLE';
-  var aExp=0.10,aSpd=0.30,aDelta=0.40,aJit=0.016;
-
-  function rsw(t,delta,a,f){return((2*a)/Math.PI)*Math.atan(Math.sin(2*Math.PI*t*f)/delta);}
-  var dummy=new THREE.Object3D();
-
-  function tick(){
-    requestAnimationFrame(tick);
-    var t=performance.now()*0.001;
-    var tExp,tSpd,tDelta,tJit;
-    switch(window.CIBER_STATE){
-      case 'TYPING':   tExp=0.48+Math.sin(t*0.55)*0.07; tSpd=0.44; tDelta=0.35; tJit=0.028; break;
-      case 'THINKING': tExp=0.36+Math.sin(t*1.30)*0.22; tSpd=0.47; tDelta=0.28; tJit=0.038; break;
-      case 'ANSWERED': tExp=0.65+Math.sin(t*0.22)*0.03; tSpd=0.33; tDelta=0.48; tJit=0.012; break;
-      default:         tExp=0.10+Math.sin(t*0.38)*0.05; tSpd=0.30; tDelta=0.42; tJit=0.015;
-    }
-    var lr=0.022;
-    aExp+=(tExp-aExp)*lr; aSpd+=(tSpd-aSpd)*lr; aDelta+=(tDelta-aDelta)*lr; aJit+=(tJit-aJit)*lr;
-
-    for(var i=0;i<N;i++){
-      var bx=basePos[i*2],by=basePos[i*2+1],d=distArr[i];
-      var tt=t*aSpd-d*0.52;
-      var k=1+rsw(tt,aDelta,0.40*aExp,0.30);
-      var ph=i*0.27;
-      dummy.position.set(bx*k+Math.sin(t*0.42+ph)*aJit,by*k+Math.cos(t*0.31+ph*1.3)*aJit,0);
-      dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
-    }
-    mesh.instanceMatrix.needsUpdate=true;
-
-    var ph2=(Math.sin(2*Math.PI*t*0.3)+1)*0.5;
-    cMat.uniforms.rA.value=0.001+ph2*0.0014;
-
-    renderer.autoClear=true;
-    renderer.setRenderTarget(rtS);renderer.render(scene,cam);
-    renderer.autoClear=false;
-    brightMat.uniforms.tD.value=rtS.texture;
-    renderer.setRenderTarget(rtB);renderer.clear();renderer.render(bSc,oC);
-    bH.uniforms.tD.value=rtB.texture;
-    renderer.setRenderTarget(rtH2);renderer.clear();renderer.render(bScH,oC);
-    bV.uniforms.tD.value=rtH2.texture;
-    renderer.setRenderTarget(rtV);renderer.clear();renderer.render(bScV,oC);
-    cMat.uniforms.tD.value=rtS.texture;cMat.uniforms.tBl.value=rtV.texture;
-    renderer.setRenderTarget(null);renderer.clear();renderer.render(cSc,oC);
-  }
-
-  function onResize(){
-    W=window.innerWidth;H=window.innerHeight;aspect=W/H;worldW=WORLD_H*aspect;
-    cam.left=-worldW/2;cam.right=worldW/2;cam.top=WORLD_H/2;cam.bottom=-WORLD_H/2;
-    cam.updateProjectionMatrix();
-    renderer.setSize(W,H,false);
-    rtS.setSize(W,H);rtB.setSize(W>>1,H>>1);rtH2.setSize(W>>1,H>>1);rtV.setSize(W>>1,H>>1);
-    var hw=1.0/(W>>1),hh=1.0/(H>>1);
-    bH.uniforms.ts.value.set(hw,hh);bV.uniforms.ts.value.set(hw,hh);
-  }
-  new ResizeObserver(onResize).observe(document.documentElement);
-  tick();
-})();
-
 // ============================================================
 // BRAND SPARKLE CANVAS
 // ============================================================
@@ -681,7 +707,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
   }
 
   // ── State ─────────────────────────────────────────────────
-  function dot(s){window.CIBER_STATE=s;}
+  function dot(s){}
 
   function updPlaceholder(){
     if(modes.search) ta.placeholder='Search the web...';
