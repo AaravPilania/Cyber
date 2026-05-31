@@ -9,6 +9,9 @@ import { GooeyText } from '@/components/ui/gooey-text-morphing';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Stable reference — never recreated between renders so GooeyText never restarts mid-cycle
+const CIBER_WORDS = ['CIBER', 'NEURAL', 'ADAPTIVE', 'COGNITIVE'];
+
 interface ThreeRefs {
   scene: THREE.Scene | null;
   camera: THREE.PerspectiveCamera | null;
@@ -549,27 +552,27 @@ export const Component = () => {
           <span></span>
           <span></span>
         </div>
-        <div className="vertical-text">SPACE</div>
+        <div className="vertical-text">CIBER</div>
       </div>
 
       {/* Main content */}
       <div className="hero-content cosmos-content">
         <div ref={titleRef} className="hero-title-gooey" style={{ visibility: 'hidden' }}>
           <GooeyText
-            texts={['HORIZON', 'COSMOS', 'INFINITY', 'BEYOND']}
+            texts={CIBER_WORDS}
             morphTime={1.5}
             cooldownTime={1.5}
-            className="h-[100px] md:h-[130px]"
-            textClassName="font-black tracking-widest"
+            className="h-[130px] md:h-[170px]"
+            textClassName="font-black tracking-widest text-red-500 text-8xl md:text-[90pt]"
           />
         </div>
 
         <div ref={subtitleRef} className="hero-subtitle cosmos-subtitle" style={{ visibility: 'hidden' }}>
           <p className="subtitle-line">
-            Where vision meets reality,
+            Cognitive intelligence engineered to evolve,
           </p>
           <p className="subtitle-line">
-            we shape the future of tomorrow
+            reshaping the future of neural communication
           </p>
         </div>
       </div>
