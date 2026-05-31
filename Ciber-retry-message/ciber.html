@@ -9,7 +9,7 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'JetBrains Mono',monospace;color:#f3f4f6}
 #bg3d{position:fixed;inset:0;z-index:0;pointer-events:none;display:block;width:100%;height:100%}
-#bg-overlay{position:fixed;inset:0;z-index:1;background:rgba(0,0,0,0.52);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+#bg-overlay{position:fixed;inset:0;z-index:1;background:rgba(0,0,0,0.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);pointer-events:none}
 #app{position:fixed;inset:0;z-index:2;display:flex;flex-direction:row}
 /* SIDEBAR */
 #sidebar{width:52px;background:#0a0a0a;border-right:1px solid #1a1a1a;transition:width 280ms cubic-bezier(0.4,0,0.2,1);overflow:hidden;z-index:10;flex-shrink:0;display:flex;flex-direction:column;padding:10px 0}
@@ -125,6 +125,26 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 #send-btn.loading{background:transparent !important;color:#9CA3AF;animation:btnPulse 1s ease-in-out infinite}
 #send-btn.recording{background:transparent !important;color:#ef4444}
 @keyframes btnPulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* Edge fades */
+#main::before,#main::after{content:'';position:absolute;left:0;right:0;z-index:4;pointer-events:none}
+#main::before{top:0;height:88px;background:linear-gradient(to bottom,rgba(0,0,0,0.9) 0%,transparent 100%)}
+#main::after{bottom:0;height:110px;background:linear-gradient(to top,rgba(0,0,0,0.9) 0%,transparent 100%)}
+.panel-view{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;padding:50px 28px 28px;overflow-y:auto}
+.panel-view.active{display:flex}
+.panel-header{font-size:10px;letter-spacing:4px;color:#444;text-transform:uppercase;margin-bottom:20px}
+.panel-search{background:#0d0d0d;border:1px solid #1a1a1a;border-radius:8px;height:36px;padding:0 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#ccc;outline:none;width:100%;max-width:420px;margin-bottom:16px}
+.panel-search::placeholder{color:#2a2a2a}
+.panel-search:focus{border-color:#2a2a2a}
+.apps-grid{display:flex;flex-wrap:wrap;gap:8px}
+.app-chip{border:1px solid #1a1a1a;background:#080808;border-radius:8px;height:36px;padding:0 14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#555;cursor:pointer;transition:all 150ms;letter-spacing:.5px}
+.app-chip:hover{border-color:#2a2a2a;color:#aaa;background:#111}
+.settings-list{display:flex;flex-direction:column;max-width:440px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 4px;border-bottom:1px solid #0f0f0f}
+.setting-row>span:first-child{font-size:12px;color:#666;letter-spacing:.5px}
+.setting-toggle{border:1px solid #222;background:transparent;font-family:'JetBrains Mono',monospace;font-size:10px;color:#444;border-radius:4px;padding:4px 12px;cursor:pointer;letter-spacing:.5px;transition:all 200ms}
+.setting-toggle.on{border-color:rgba(34,197,94,.35);color:#22c55e}
+.setting-val{font-size:11px;color:#2a2a2a;letter-spacing:.5px}
+#main.panel-mode #home-view,#main.panel-mode #chat-view,#main.panel-mode #bottom-input-wrap{display:none!important}
 </style>
 </head>
 <body>
@@ -174,13 +194,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
         <span class="sb-item-text">System</span>
       </button>
-    </div>
-    <div class="sb-footer">
-      <div class="sb-online-dot"></div>
-      <div class="sb-footer-text">
-        <span class="sb-online-label">AI online</span>
-        <span class="sb-app-count-lbl">211 apps installed</span>
-      </div>
     </div>
   </aside>
 
@@ -264,6 +277,20 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
       <div id="bottom-input-wrap"></div>
     </div>
 
+    <div id="apps-view" class="panel-view">
+      <div class="panel-header">Apps and Programs</div>
+      <input id="apps-search" class="panel-search" placeholder="Search installed apps...">
+      <div class="apps-grid" id="apps-grid"></div>
+    </div>
+    <div id="settings-view" class="panel-view">
+      <div class="panel-header">Settings</div>
+      <div class="settings-list">
+        <div class="setting-row"><span>Wake Word</span><button class="setting-toggle" id="st-wake">OFF</button></div>
+        <div class="setting-row"><span>Voice Input</span><button class="setting-toggle on" id="st-voice">ON</button></div>
+        <div class="setting-row"><span>Theme</span><span class="setting-val">Dark</span></div>
+        <div class="setting-row"><span>Version</span><span class="setting-val">CIBER 1.0</span></div>
+      </div>
+    </div>
     <div id="ai-status"><span class="ai-dot"></span>AI online</div>
   </main>
 </div>
@@ -345,68 +372,37 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
   var cSc=new THREE.Scene(); cSc.add(new THREE.Mesh(qG,cMat));
 
   window.CIBER_STATE='IDLE';
-  // All animation params lerp smoothly — no phase pops
-  var aExp=0.15,tExp=0.15;
-  var aSpd=0.3,tSpd=0.3;
-  var aFall=0.1,tFall=0.1;
-  var aDelta=0.5,tDelta=0.5;
-  var aVortex=0,tVortex=0;
-  var thinkPhase=0,thinkPhaseT=0,prevState='IDLE';
+  var aCluster=0.0,tCluster=0.0;
+  var aJitter=0.012,tJitter=0.012;
+  var aSpd=0.2,tSpd=0.2;
   var dummy=new THREE.Object3D();
-
   function tick(){
     requestAnimationFrame(tick);
     var t=performance.now()*0.001;
-
-    // Detect THINKING entry — reset phase counter
-    if(window.CIBER_STATE==='THINKING'&&prevState!=='THINKING'){thinkPhase=0;thinkPhaseT=t;}
-    prevState=window.CIBER_STATE;
-
-    tVortex=0;
     switch(window.CIBER_STATE){
-      case'IDLE':
-        // Only breathe once fully settled — prevents jitter during compression return
-        tExp=(Math.abs(aExp-0.15)<0.05)?0.15+Math.sin(t*0.4)*0.06:0.15;
-        tSpd=0.3; tFall=0.1; tDelta=0.5; break;
+      case'IDLE':case'ANSWERED':
+        tCluster=0.0; tJitter=0.012; tSpd=0.2; break;
       case'TYPING':
-        tExp=0.9+Math.sin(t*0.8)*0.03; tSpd=0.5; tFall=0.1; tDelta=0.5; break;
+        tCluster=0.12; tJitter=0.04; tSpd=0.38; break;
       case'THINKING':
-        // Advance phase every 1.5s → 4 phases cycle in 6s
-        if(t-thinkPhaseT>1.5){thinkPhase=(thinkPhase+1)%4;thinkPhaseT=t;}
-        switch(thinkPhase){
-          case 0: // Radial pulse — deep compress/expand
-            tExp=0.5+Math.sin(t*1.8)*0.45; tSpd=0.5; tFall=0.1; tDelta=0.5; break;
-          case 1: // Vortex swirl — dots spiral while pulsing
-            tExp=0.65+Math.sin(t*1.2)*0.2; tSpd=0.5; tFall=0.1; tDelta=0.5; tVortex=0.008; break;
-          case 2: // Ripple cascade — fast tight concentric rings
-            tExp=0.7; tSpd=1.0; tFall=0.22; tDelta=0.25; break;
-          case 3: // Dense breathe — slow uniform expansion
-            tExp=0.38+Math.sin(t*2.4)*0.3; tSpd=0.4; tFall=0.04; tDelta=0.5; break;
-        }
-        break;
+        tCluster=0.32; tJitter=0.09; tSpd=0.55; break;
     }
-
-    var lr=0.025;
-    aExp+=(tExp-aExp)*lr; aSpd+=(tSpd-aSpd)*lr;
-    aFall+=(tFall-aFall)*lr; aDelta+=(tDelta-aDelta)*lr;
-    aVortex+=(tVortex-aVortex)*lr;
-
-    var amp=1.7,freq=0.3;
+    var lr=0.018;
+    aCluster+=(tCluster-aCluster)*lr;
+    aJitter+=(tJitter-aJitter)*lr;
+    aSpd+=(tSpd-aSpd)*lr;
     for(var i=0;i<N;i++){
       var bx=basePos[i*2],by=basePos[i*2+1];
-      var tt=t*aSpd-distArr[i]*aFall;
-      var k=1+rsw(tt,aDelta,amp*aExp,freq);
-      // Always use vortex formula — when aVortex=0, math collapses to pure radial (no threshold discontinuity)
-      var vAng=Math.atan2(by,bx)+Math.sin(t*0.7)*distArr[i]*aVortex;
-      var vR=Math.hypot(bx,by)*k;
-      dummy.position.set(Math.cos(vAng)*vR,Math.sin(vAng)*vR,0);
+      var ph=i*0.27;
+      var jx=Math.sin(t*aSpd+ph)*aJitter;
+      var jy=Math.cos(t*aSpd*0.73+ph*1.3)*aJitter;
+      dummy.position.set(bx*(1-aCluster)+jx,by*(1-aCluster)+jy,0);
       dummy.updateMatrix();
       mesh.setMatrixAt(i,dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate=true;
-    var ph=(Math.sin(2*Math.PI*t*0.3)+1)*0.5;
-    cMat.uniforms.rA.value=0.001+ph*0.0025;
-
+    var ph2=(Math.sin(2*Math.PI*t*0.3)+1)*0.5;
+    cMat.uniforms.rA.value=0.001+ph2*0.0015;
     renderer.autoClear=true;
     renderer.setRenderTarget(rtS); renderer.render(scene,camera);
     renderer.autoClear=false;
@@ -706,26 +702,65 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
       });
   };
 
-  // Sidebar nav
+  // NAV VIEW SWITCHING
+  var curView='assistant';
+  function showView(name){
+    var main=document.getElementById('main');
+    var appsV=document.getElementById('apps-view');
+    var settV=document.getElementById('settings-view');
+    if(name==='assistant'){main.classList.remove('panel-mode');appsV.classList.remove('active');settV.classList.remove('active');}
+    else if(name==='apps'){main.classList.add('panel-mode');appsV.classList.add('active');settV.classList.remove('active');}
+    else{main.classList.add('panel-mode');appsV.classList.remove('active');settV.classList.add('active');}
+    var lbl={assistant:'Assistant',apps:'Apps',settings:'Settings'};
+    document.querySelector('.tb-label').textContent=lbl[name]||'Assistant';
+    curView=name;
+  }
   document.getElementById('sbNav').addEventListener('click',function(e){
     var item=e.target.closest('.sb-item[data-view]');
     if(!item)return;
     document.querySelectorAll('.sb-item[data-view]').forEach(function(b){b.classList.remove('active');});
     item.classList.add('active');
+    showView(item.dataset.view);
+  });
+  document.getElementById('apps-search').addEventListener('input',function(){
+    var q=this.value.toLowerCase();
+    document.querySelectorAll('#apps-grid .app-chip').forEach(function(btn){
+      btn.style.display=btn.textContent.toLowerCase().includes(q)?'':'none';
+    });
+  });
+  function populateAppsGrid(names){
+    var g=document.getElementById('apps-grid'); g.innerHTML='';
+    names.forEach(function(n){
+      var b=document.createElement('button');
+      b.className='app-chip'; b.textContent=n;
+      b.onclick=function(){
+        document.querySelectorAll('.sb-item[data-view]').forEach(function(x){x.classList.remove('active');});
+        document.querySelector('.sb-item[data-view="assistant"]').classList.add('active');
+        showView('assistant'); fillAndSend('open '+n);
+      };
+      g.appendChild(b);
+    });
+  }
+  document.getElementById('st-wake').addEventListener('click',function(){
+    var on=this.classList.toggle('on'); this.textContent=on?'ON':'OFF';
+    apiPost('/api/config',{wake_word_enabled:on}).catch(function(){});
+  });
+  document.getElementById('st-voice').addEventListener('click',function(){
+    var on=this.classList.toggle('on'); this.textContent=on?'ON':'OFF';
   });
 
   // ─── STARTUP: load real health + apps ──────────────────────────
   fetch(API+'/api/health').then(function(r){return r.json();}).then(function(d){
     var n=d.app_count||0;
     document.querySelector('.home-sub').textContent=n+' apps \xb7 24/7 ready \xb7 voice enabled';
-    document.querySelector('.sb-app-count-lbl').textContent=n+' apps installed';
     window.ciberSetStatus(d.ai_ready?'AI online':'AI engine loading...');
   }).catch(function(){});
 
   fetch(API+'/api/apps').then(function(r){return r.json();}).then(function(d){
-    if(d.apps&&d.apps.length>0) buildPills(d.apps.slice(0,18));
+    if(d.apps&&d.apps.length>0){buildPills(d.apps.slice(0,18));populateAppsGrid(d.apps);}
   }).catch(function(){});
 
+  populateAppsGrid(DEFAULT_PILLS);
   updBtn(); updPlaceholder(); autoResize();
 })();
 </script>
