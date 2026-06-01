@@ -55,7 +55,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 #main{flex:1;display:flex;flex-direction:column;position:relative;min-width:0;overflow:hidden}
 
 /* TOPBAR — merged with sidebar, no visible border */
-#topbar{height:var(--tb-h);display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0;z-index:5;position:relative;-webkit-app-region:drag;background:rgba(20,20,26,0.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-radius:0 0 0 14px}
+#topbar{height:var(--tb-h);display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0;z-index:5;position:relative;-webkit-app-region:drag;background:rgba(20,20,26,0.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-radius:0}
+/* JUNCTION CURVE — concave sliding connection at sidebar/topbar meeting point */
+#jct{position:absolute;left:52px;top:var(--tb-h);width:18px;height:18px;z-index:11;pointer-events:none;border-radius:18px 0 0 0;background:rgba(20,20,26,0.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:left 280ms cubic-bezier(0.4,0,0.2,1)}
+#sidebar:hover+#jct{left:220px}
 .tb-icon-btn{border:none;background:rgba(255,255,255,0.05);color:#666;border-radius:6px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 150ms,color 150ms;flex-shrink:0}
 .tb-icon-btn:hover{background:rgba(255,255,255,0.1);color:#ccc}
 #topbar *{-webkit-app-region:no-drag}
@@ -203,7 +206,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
 
 /* PANEL VIEWS */
 .panel-view{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;padding:52px 28px 28px;overflow-y:auto}
-.panel-view.active{display:flex}
+.panel-view.active{display:flex;background:#000}
 .panel-header{font-size:10px;letter-spacing:4px;color:#666;text-transform:uppercase;margin-bottom:18px}
 .panel-search{background:#070709;border:1px solid #1e1e1e;border-radius:8px;height:36px;padding:0 14px;font-family:inherit;font-size:12px;color:#ccc;outline:none;width:100%;max-width:420px;margin-bottom:16px;transition:border-color 200ms}
 .panel-search::placeholder{color:#333}
@@ -373,6 +376,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Je
     </div>
   </div>
 </aside>
+<div id="jct"></div>
 
 <!-- MAIN -->
 <main id="main">
@@ -1344,6 +1348,31 @@ animate();
     item.classList.add('active');showView(item.dataset.view);
   });
   // ── Apps panel ─────────────────────────────────────────────
+  // ── Custom app icons (distinguish Windows/Microsoft apps) ─────
+  var APP_ICONS={
+    'Edge':        {bg:'#0067B8',label:'E', fs:16},
+    'Word':        {bg:'#185ABD',label:'W', fs:16},
+    'Excel':       {bg:'#107C41',label:'X', fs:16},
+    'PowerPoint':  {bg:'#B7472A',label:'P', fs:16},
+    'Outlook':     {bg:'#0F78D4',label:'Ot',fs:13},
+    'Teams':       {bg:'#464EB8',label:'Te',fs:13},
+    'Terminal':    {bg:'#1C1C1C',label:'>_',fs:10,color:'#00E676'},
+    'Photos':      {bg:'#1385C2',label:'Ph',fs:12},
+    'Settings':    {bg:'#5E5E5E',label:'St',fs:12},
+    'Task Manager':{bg:'#054B7C',label:'TM',fs:11},
+    'Defender':    {bg:'#003DBB',label:'Df',fs:12},
+    'PowerToys':   {bg:'#5C2D91',label:'PT',fs:12}
+  };
+  function makeAppIcon(ic){
+    var c=ic.color||'#fff';
+    var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'+
+      '<rect width="32" height="32" rx="5" fill="'+ic.bg+'"/>'+
+      '<text x="16" y="22" text-anchor="middle" fill="'+c+'" '+
+      'font-size="'+(ic.fs||14)+'" font-family="system-ui,-apple-system,Arial,sans-serif" font-weight="600">'+
+      ic.label+'</text></svg>';
+    return 'data:image/svg+xml,'+encodeURIComponent(s);
+  }
+
   var APPS_DATA=[
     {name:'Chrome',domain:'google.com',cat:'browsers'},{name:'Firefox',domain:'mozilla.org',cat:'browsers'},
     {name:'Edge',domain:'microsoft.com',cat:'browsers'},{name:'Brave',domain:'brave.com',cat:'browsers'},
@@ -1382,7 +1411,7 @@ animate();
       var tile=document.createElement('div');
       tile.className='ap-tile'+(enabled?' ap-on':' ap-off');
       var img=document.createElement('img');
-      img.src='https://www.google.com/s2/favicons?domain='+app.domain+'&sz=128';
+      img.src=APP_ICONS[app.name]?makeAppIcon(APP_ICONS[app.name]):'https://www.google.com/s2/favicons?domain='+app.domain+'&sz=128';
       img.alt=app.name;img.width=32;img.height=32;
       var badge=document.createElement('div');
       badge.className='ap-badge'+(enabled?' ap-badge-on':' ap-badge-off');
